@@ -116,6 +116,7 @@ svg text{font-family:inherit}
 .hot rect{fill:var(--sun);stroke:var(--ink);stroke-width:2.5;animation:pulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 .hot.seen rect{fill:var(--mint);animation:none}
 .hot:hover rect{fill:#fff}
+.hot:focus{outline:none}.hot:focus-visible rect{stroke:#005fcc;stroke-width:5}
 @keyframes pulse{50%{transform:scale(1.07)}}
 .booth{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;gap:6px;align-items:stretch}
 @media(max-width:860px){.booth{grid-template-columns:1fr}.booth .arrowbig{transform:rotate(90deg)}}
@@ -351,10 +352,10 @@ footer{text-align:center;color:var(--muted);padding:20px 0 50px;font-size:.9rem}
     <button class="cbtn sky" id="gClone">git clone</button>
     <button class="cbtn" id="gPush">git push</button>
     <button class="cbtn grape" id="gPull">git pull</button>
-    <span class="progress">Discovered <b id="gateProg">0</b>/7</span>
+    <span class="progress" role="status">Discovered <b id="gateProg">0</b>/7<span id="gateLeft"> · Still to find: 4 yellow signs and 3 buttons</span></span>
   </div>
   <div class="guide"><svg viewBox="0 0 124 92"><use href="#whale" filter="url(#clay)"/></svg>
-    <div class="bubble" id="gateSay">Ladies and gentlemen, welcome to GitHub Land! Click a glowing yellow sign to learn what it is, then try all three cable car buttons.</div></div>
+    <div class="bubble" id="gateSay" aria-live="polite">Ladies and gentlemen, welcome to GitHub Land! Click a glowing yellow sign to learn what it is, then try all three cable car buttons.</div></div>
 </section>
 
 <section class="ride" id="booth">
@@ -528,6 +529,7 @@ footer{text-align:center;color:var(--muted);padding:20px 0 50px;font-size:.9rem}
       <h3 style="font-size:1.6rem">Spud's Ring Toss Challenge</h3>
       <p>Correct: 10 tickets + time bonus. 3 in a row: +5 streak bonus.<br>Wrong or too slow: pop a balloon. Lose all 3 and the game ends.</p>
       <p id="qBest" style="color:var(--muted)"></p>
+      <p><label style="cursor:pointer;font-size:1rem"><input type="checkbox" id="qNoTimer" style="width:20px;height:20px;vertical-align:middle"> No timer (take as long as you need)</label></p>
       <button class="cbtn red big" id="qStartBtn">Play</button>
     </div>
     <div id="qzPlay" class="qscreen hidden">
@@ -605,11 +607,21 @@ function rideAlong(path,from,to,dur,onPt,done){const L=path.getTotalLength();con
     cable:"<b>The cable car</b> is the connection between your computer and GitHub. Nothing travels on its own: you decide when to <code>push</code> (send) and <code>pull</code> (receive)."};
   const seen=new Set();const path=$("#gateCable"),g=$("#gondola");let busy=false,pos=.5;
   const place=f=>{const L=path.getTotalLength(),pt=path.getPointAtLength(L*f);g.setAttribute("transform",`translate(${pt.x},${pt.y})`);};place(.5);
-  function prog(k){seen.add(k);$("#gateProg").textContent=seen.size;if(seen.size===7)finishRide("gate","The Welcome Gate");}
-  $$("#gateSvg .hot").forEach(h=>h.onclick=()=>{h.classList.add("seen");$("#gateSay").innerHTML=info[h.dataset.k];sfx.pop();prog(h.dataset.k);});
+  const names={work:"Working files",git:".git history",remote:"Remote repo",cable:"The cable car",clone:"git clone",push:"git push",pull:"git pull"};
+  function prog(k){seen.add(k);$("#gateProg").textContent=seen.size;
+    const left=Object.keys(names).filter(n=>!seen.has(n)).map(n=>names[n]);
+    $("#gateLeft").textContent=left.length?` · Still to find: ${left.join(", ")}`:"";
+    if(seen.size===7)finishRide("gate","The Welcome Gate");}
+  // keyboard: each sign is a button (Tab to it, Enter or Space to open it)
+  $$("#gateSvg .hot").forEach(h=>{const open=()=>{h.classList.add("seen");$("#gateSay").innerHTML=info[h.dataset.k];sfx.pop();prog(h.dataset.k);};
+    h.setAttribute("tabindex","0");h.setAttribute("role","button");h.setAttribute("aria-label",`Sign: ${names[h.dataset.k]}`);
+    h.onclick=open;h.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}};});
+  // while the cable car moves, its buttons are greyed out instead of silently ignoring taps
+  const gBtns=()=>["#gClone","#gPush","#gPull"].map(s=>$(s));
+  const setBusy=b=>{busy=b;gBtns().forEach(x=>x.disabled=b);};
   function cargo(cols){const c=$("#gateCargo");c.innerHTML="";cols.forEach((col,i)=>c.appendChild(el("circle",{cx:(i-(cols.length-1)/2)*12,cy:36,r:5.5,fill:col,stroke:COL.ink,"stroke-width":1.5})));}
-  function send(to,cols,msg,k){if(busy)return;busy=true;cargo(cols);sfx.whoosh();$("#gateSay").innerHTML=msg;
-    rideAlong(path,pos,to,1300,pt=>g.setAttribute("transform",`translate(${pt.x},${pt.y})`),()=>{pos=to;busy=false;sfx.ding();prog(k);});}
+  function send(to,cols,msg,k){if(busy)return;const btn=document.activeElement;setBusy(true);cargo(cols);sfx.whoosh();$("#gateSay").innerHTML=msg;
+    rideAlong(path,pos,to,1300,pt=>g.setAttribute("transform",`translate(${pt.x},${pt.y})`),()=>{pos=to;setBusy(false);if(gBtns().includes(btn))btn.focus();sfx.ding();prog(k);});}
   $("#gClone").onclick=()=>send(0,[COL.blue,COL.blue,COL.blue],"<b>git clone</b> downloads the entire repository, every file and every commit, from GitHub to your computer. You do this once per project.","clone");
   $("#gPush").onclick=()=>send(1,[COL.sun],"<b>git push</b> uploads your new commits from your computer to GitHub so teammates can see them.","push");
   $("#gPull").onclick=()=>send(0,[COL.grape],"<b>git pull</b> downloads commits your teammates pushed to GitHub and adds them to your copy.","pull");
@@ -860,8 +872,11 @@ function qLoad(){const [q,opts,exp]=Q.list[Q.i];Q.cur={q,ans:opts[0],exp,opts:sh
   $("#qOpts").innerHTML=Q.cur.opts.map((o,i)=>`<button class="target" data-i="${i}"><span class="bull"></span><span>${esc(o)}</span></button>`).join("");
   $$("#qOpts .target").forEach(b=>b.onclick=()=>qAnswer(+b.dataset.i));
   clearInterval(Q.tid);const fuse=$("#qFuse");fuse.style.width="100%";fuse.style.background=COL.mint;
-  Q.tid=setInterval(()=>{Q.time-=.1;fuse.style.width=Math.max(0,Q.time/20*100)+"%";if(Q.time<6)fuse.style.background=COL.red;else if(Q.time<12)fuse.style.background=COL.sun;
-    if(Q.time<=0){clearInterval(Q.tid);qAnswer(-1);}},100);}
+  const noTimer=$("#qNoTimer").checked;$(".fuse").style.visibility=noTimer?"hidden":"";
+  if(noTimer)Q.time=10; // flat time bonus, no countdown
+  else Q.tid=setInterval(()=>{Q.time-=.1;fuse.style.width=Math.max(0,Q.time/20*100)+"%";if(Q.time<6)fuse.style.background=COL.red;else if(Q.time<12)fuse.style.background=COL.sun;
+    if(Q.time<=0){clearInterval(Q.tid);qAnswer(-1);}},100);
+  $("#qOpts .target").focus();} // keyboard: focus lands on the first answer
 function qThrow(btn,hit){const box=$("#qzPlay").getBoundingClientRect(),bb=btn.querySelector(".bull").getBoundingClientRect(),r=$("#ring");
   const sx=box.width/2-32,sy=box.height-70,ex=bb.left-box.left+bb.width/2-32,ey=bb.top-box.top+bb.height/2-32;r.style.opacity=1;
   const k=[{transform:`translate(${sx}px,${sy}px) scale(1.7)`},{transform:`translate(${(sx+ex)/2}px,${Math.min(sy,ey)-120}px) scale(1.25) rotate(200deg)`,offset:.55},{transform:`translate(${ex}px,${ey}px) scale(1) rotate(360deg)`}];
@@ -874,7 +889,7 @@ function qAnswer(i){if(Q.locked)return;Q.locked=true;clearInterval(Q.tid);const 
     else{Q.streak=0;Q.lives--;if(i>=0)btns[i].classList.add("wrong");btns[ci].classList.add("right");sfx.buzz();
       $("#qFb").innerHTML=`<b style="color:var(--red)">${i<0?"Time's up!":"Bounced off!"}</b> Answer: <b>${esc(Q.cur.ans)}</b>. ${esc(Q.cur.exp)}`;}
     $("#qScore").textContent=Q.score;$("#qStreak").textContent=Q.streak;qLives();
-    const end=Q.lives<=0||Q.i>=Q.list.length-1;$("#qNext").textContent=end?"See your prize":"Next throw";$("#qNext").hidden=false;},i>=0?640:50);}
+    const end=Q.lives<=0||Q.i>=Q.list.length-1;$("#qNext").textContent=end?"See your prize":"Next throw";$("#qNext").hidden=false;$("#qNext").focus();},i>=0?640:50);}
 $("#qNext").onclick=()=>{if(Q.lives<=0||Q.i>=Q.list.length-1)qEnd();else{Q.i++;qLoad();}};
 function qEnd(){qShow("#qzEnd");const P=[[150,"Giant Clay Octocat","Legendary. You could run this park.",COL.grape],[110,"Plush Whale","Strong Git instincts.",COL.blue],[70,"Glow-in-the-dark Branch","Solid. One more coaster ride and you've got it.",COL.mint],[0,"Lollipop of Participation","Every expert started here. Ride a few attractions and try again!",COL.pink]];
   const [,name,line,col]=P.find(p=>Q.score>=p[0]);const nb=Q.score>bestScore;if(nb){bestScore=Q.score;}
