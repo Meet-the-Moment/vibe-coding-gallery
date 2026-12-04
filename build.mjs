@@ -7,9 +7,10 @@
 // After the vote, set DEFAULT_LOOK to the winner and SHOW_PICKER to false.
 // VOTED 2026-12-04 (Session 3): Vibe Coding Arcade won. The picker is off.
 
-import { mkdirSync, rmSync, cpSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
+import { mkdirSync, rmSync, cpSync, writeFileSync, readFileSync, copyFileSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { loadGames, ROOT, PINNED_LIBRARIES } from './lib.mjs';
+import { colours, generatedTile } from './tiles.mjs';
 
 const DEFAULT_LOOK = 'arcade';
 const SHOW_PICKER = false;
@@ -152,11 +153,46 @@ body[data-look="party"] .empty { background:#fff; border:3px dashed var(--pink);
 body[data-look="party"] .banner { display:none; }
 body[data-look="arcade"] .banner { display:none; }
 .banner { display:none; }
+
+/* Pinball fronts (arcade look). Each card sets its own colours: --a --edge --lamp. */
+body[data-look="arcade"] .grid { grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:26px 22px; }
+body[data-look="arcade"] .pin, body[data-look="arcade"] .pin:nth-child(n) { background:#101a33; border:4px solid var(--edge); border-radius:20px 20px 12px 12px;
+  box-shadow:0 0 0 3px var(--a), 0 10px 0 #070d1c, 0 0 26px color-mix(in srgb, var(--a) 45%, transparent); }
+.pin .glass { position:relative; aspect-ratio:16/9; overflow:hidden; border-bottom:4px solid var(--edge); background:var(--edge); }
+.pin .glass svg, .pin .glass img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.pin .glass::after { content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(115deg, rgba(255,255,255,.28) 0 12%, transparent 12% 46%, rgba(255,255,255,.1) 46% 52%, transparent 52%); }
+body[data-look="arcade"] .pin h2 { position:absolute; left:0; right:0; bottom:0; margin:0; padding:26px 14px 10px; z-index:1; text-align:center;
+  font-family:Impact,Haettenschweiler,'Arial Narrow Bold','Franklin Gothic Bold','Arial Black',sans-serif; font-weight:900; font-style:italic;
+  font-size:clamp(22px,6.2vw,27px); line-height:1.02; letter-spacing:1px; text-transform:uppercase; color:#fff;
+  text-shadow:-2px -2px 0 var(--edge), 2px -2px 0 var(--edge), -2px 2px 0 var(--edge), 2px 2px 0 var(--edge), 0 2px 0 var(--edge), 4px 5px 0 var(--a);
+  background:linear-gradient(to top, color-mix(in srgb, var(--edge) 88%, transparent) 55%, transparent); }
+body[data-look="arcade"] .pin h2.sr { position:absolute; left:auto; right:auto; bottom:auto; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; background:none; }
+.pin .lamps { height:16px; background-color:#070d1c;
+  background-image:radial-gradient(circle at 12px 8px, var(--lamp) 0 4px, transparent 5px); background-size:24px 16px; background-position:center; }
+.pin:nth-child(even) .lamps { background-position:calc(50% + 12px) center; }
+body[data-look="arcade"] .pin .inner { padding:14px 18px 16px; gap:10px; }
+body[data-look="arcade"] .pin .badge { background:transparent; border:0; padding:0; color:var(--lamp); font-family:${ARCADE}; letter-spacing:1.5px; }
+.pin .tagline { font-size:16px; }
+body[data-look="arcade"] .pin .players { opacity:1; font-size:14px; color:#cfe0ff; }
+.pin .players span { display:inline-block; margin-right:6px; padding:1px 7px; border-radius:4px; background:#070d1c; color:var(--lamp);
+  font-family:${ARCADE}; font-size:12px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; }
+body[data-look="arcade"] .pin .go { align-self:stretch; justify-content:center; min-height:52px; border-radius:999px; font-family:${ARCADE}; font-weight:800; font-size:18px;
+  letter-spacing:3px; text-transform:uppercase; background:var(--a); color:#0b1020; border:3px solid var(--edge);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.45), 0 5px 0 var(--edge); }
+body[data-look="arcade"] .pin .go:hover { transform:translateY(2px); box-shadow:inset 0 3px 0 rgba(255,255,255,.45), 0 3px 0 var(--edge); }
+body[data-look="arcade"] .pin .go:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+body[data-look="arcade"] .pin .avatar { background:var(--a); color:#0b1020; }
+body[data-look="arcade"] .pin .credit { border-top-color:rgba(255,255,255,.25); }
+@media (prefers-reduced-motion: no-preference) {
+  .pin .lamps { animation:chase 1.1s steps(2,jump-none) infinite; }
+  @keyframes chase { 50% { filter:brightness(.45); } }
+}
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; } body[data-look="party"] .card { transform:none; } }
 `;
 
 function credit(g) {
-  const name = g.made_by || 'A Vibe Coding builder';
+  const name = g.made_by || 'a Vibe Coding builder';
   let avatar = `<span class="avatar" aria-hidden="true">${esc(initials(g.made_by))}</span>`;
   if (g.headshot) {
     const out = `${g.slug}${extname(g.headshot).toLowerCase()}`;
@@ -169,15 +205,25 @@ function credit(g) {
   return `<div class="credit">${avatar}<div>Made by ${who}</div></div>`;
 }
 
+// Each card is the front of a pinball machine: a painted backglass (tiles.mjs) with the title
+// lettered across it, a row of chase lights, then the apron with the start button.
+// A game with a painting (site/assets/tiles/<slug>.jpg) shows it, and the painting carries the
+// title, so the real heading is kept for screen readers only. Without one, a generated tile
+// with the title lettered over it.
 function card(g) {
-  return `<article class="card" data-kind="${esc(g.kind)}">
-  <div class="band"></div>
+  const t = colours(g.slug);
+  const painted = existsSync(join(ROOT, 'site', 'assets', 'tiles', `${g.slug}.jpg`));
+  const glass = painted
+    ? `<div class="glass"><img src="assets/tiles/${esc(g.slug)}.jpg" alt="" loading="lazy" width="720" height="405"><h2 class="sr">${esc(g.title)}</h2></div>`
+    : `<div class="glass">${generatedTile(g.slug)}<h2>${esc(g.title)}</h2></div>`;
+  return `<article class="card pin" data-kind="${esc(g.kind)}" style="--a:${t.a};--edge:${t.edge};--lamp:${t.lamp}">
+  ${glass}
+  <div class="lamps" aria-hidden="true"></div>
   <div class="inner">
-    <span class="badge">${esc(KIND_LABEL[g.kind])}</span>
-    <h2>${esc(g.title)}</h2>
+    ${g.kind === 'web' ? '' : `<span class="badge">${esc(KIND_LABEL[g.kind])}</span>`}
     <p class="tagline">${esc(g.tagline)}</p>
-    ${g.players ? `<p class="players">For: ${esc(g.players)}</p>` : ''}
-    <a class="go" href="${g.kind === 'prompt' ? 'prompts' : 'play'}/${esc(g.slug)}/">${esc(KIND_BUTTON[g.kind])}</a>
+    ${g.players ? `<p class="players"><span>Players</span> ${esc(g.players)}</p>` : ''}
+    <a class="go" href="${g.kind === 'prompt' ? 'prompts' : 'play'}/${esc(g.slug)}/" aria-label="${esc(KIND_BUTTON[g.kind])} ${esc(g.title)}">${esc(KIND_BUTTON[g.kind])}</a>
     ${credit(g)}
   </div>
 </article>`;
@@ -249,10 +295,10 @@ const galleryBody = `<body data-look="${DEFAULT_LOOK}" data-page="gallery">
   <header class="top">
     <div class="brand"><img src="assets/together-mark.png" alt="MTM Together" width="54" height="54"><p class="kicker" data-kicker>${esc(LOOKS[DEFAULT_LOOK].kicker)}</p></div>
     <h1 data-name>${esc(LOOKS[DEFAULT_LOOK].name)}</h1>
-    <p class="lede">Games (and a few small tools) built by members of MTM Together in Vibe Coding for Nonprofits, from Whole Whale and Meet the Moment. Every one was built with AI by someone who is not a developer, then played, fixed and played again.</p>
+    <p class="lede">Games${counts.tool ? ' (and a few small tools)' : ''} built by members of MTM Together in Vibe Coding for Nonprofits, from Whole Whale and Meet the Moment. Every one was built with AI by someone who is not a developer, then played, fixed and played again.</p>
     ${picker}
   </header>
-  <nav class="filters" aria-label="Show">${filterButtons}</nav>
+  ${Object.values(counts).filter(Boolean).length > 1 ? `<nav class="filters" aria-label="Show">${filterButtons}</nav>` : ''}
   <main class="grid">
     ${games.length ? games.map(card).join('\n') : '<p class="empty">The first games arrive soon.</p>'}
   </main>
