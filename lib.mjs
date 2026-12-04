@@ -12,7 +12,7 @@ export const ROOT = dirname(fileURLToPath(import.meta.url));
 export const GAMES_DIR = join(ROOT, 'games');
 // Everything that belongs at the top of the repo (plus what a build or a laptop leaves there).
 const TOP_LEVEL = new Set(['.git', '.github', '.gitignore', '.netlify', '.DS_Store', 'ADD-YOUR-GAME.md',
-  'PROMPT-FOR-YOUR-AI.md', 'README.md', 'build.mjs', 'check.mjs', 'lib.mjs', 'netlify.toml',
+  'PROMPT-FOR-YOUR-AI.md', 'MAKE-IT-YOURS.md', 'README.md', 'build.mjs', 'check.mjs', 'lib.mjs', 'tiles.mjs', 'netlify.toml',
   'games', 'site', 'dist', 'node_modules']);
 export const KINDS ={ web: 'game.html', prompt: 'prompt.md', tool: 'tool.html' };
 const ALLOWED_EXT = new Set(['.html', '.md', '.jpg', '.jpeg', '.png', '.webp']);
