@@ -51,6 +51,10 @@ never for someone else.
 Easiest way to make the folder: paste `PROMPT-FOR-YOUR-AI.md` into your AI tool. It asks you a
 few questions, writes `about.md` for you, and checks your game against the rules.
 
+Optional: if your game works and you want it to look less like every other AI-built game, paste
+`MAKE-IT-YOURS.md` into your AI tool first. It gives you three looks to choose from and rebuilds
+your game in the one you pick, keeping every rule here.
+
 ## Charts and 3D: the two libraries you may use
 
 A game loads nothing from other websites, with two exceptions. If your game draws charts or 3D,
