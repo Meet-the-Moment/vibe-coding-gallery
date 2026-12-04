@@ -5,13 +5,14 @@
 // THREE LOOKS (Joshua, 2026-11-13): the audience votes on the gallery's name and look in
 // Session 2. Until then the page carries all three and a picker (or ?look=arcade|gallery|party).
 // After the vote, set DEFAULT_LOOK to the winner and SHOW_PICKER to false.
+// VOTED 2026-12-04 (Session 3): Vibe Coding Arcade won. The picker is off.
 
 import { mkdirSync, rmSync, cpSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { loadGames, ROOT, PINNED_LIBRARIES } from './lib.mjs';
 
 const DEFAULT_LOOK = 'arcade';
-const SHOW_PICKER = true;
+const SHOW_PICKER = false;
 
 const LOOKS = {
   arcade: { name: 'Vibe Coding Arcade', kicker: 'Insert coin. (It is free.)' },
@@ -209,10 +210,13 @@ const LOOK_SCRIPT = `<script>
     document.querySelectorAll('[data-kicker]').forEach(function (el) { el.textContent = looks[look].kicker; });
     if (document.body.dataset.page === 'gallery') document.title = looks[look].name;
     document.querySelectorAll('.picker button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.look === look)); });
-    try { localStorage.setItem('gallery-look', look); } catch (e) {}
+    if (pickerOn) { try { localStorage.setItem('gallery-look', look); } catch (e) {} }
   }
-  var q = new URLSearchParams(location.search).get('look');
-  var saved = null; try { saved = localStorage.getItem('gallery-look'); } catch (e) {}
+  // With the picker off (after the vote) the winner is the only look: a ?look= address or a
+  // look someone picked during the vote no longer changes the page.
+  var pickerOn = ${JSON.stringify(SHOW_PICKER)};
+  var q = pickerOn ? new URLSearchParams(location.search).get('look') : null;
+  var saved = null; if (pickerOn) { try { saved = localStorage.getItem('gallery-look'); } catch (e) {} }
   apply(q || saved || fallback);
   document.querySelectorAll('.picker button').forEach(function (b) {
     b.addEventListener('click', function () { apply(b.dataset.look); history.replaceState(null, '', '?look=' + b.dataset.look); });

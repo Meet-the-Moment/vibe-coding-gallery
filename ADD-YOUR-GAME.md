@@ -1,8 +1,14 @@
 # Add your game to the gallery
 
-You will copy this project to your own GitHub account, add one folder for your game, and ask
-us to bring it in. That last step is called a **pull request**. Everything happens in your web
-browser. Nothing to install.
+You will add one folder for your game and ask us to bring it in. That last step is called a
+**pull request**. Everything happens in your web browser. Nothing to install.
+
+There are two ways in, and both count:
+
+- **You accepted our invitation to this repo** (you see an **Add file** button here): you add
+  your folder right here, on a side copy called a branch. Follow "The steps: invited".
+- **You have not been invited, or the invitation will not work**: you copy this project to
+  your own GitHub account first (a fork). Follow "The steps: your own copy".
 
 **Rather not use GitHub for this?** That is fine. Send your game file and your answers to the
 questions in `PROMPT-FOR-YOUR-AI.md` to us in MTM Together, and we will add it for you.
@@ -58,7 +64,26 @@ it may load one of these, copied exactly as written (the long code checks the fi
 Any other version or library, or the same line without the long code, and the gallery turns the
 game away.
 
-## The steps
+## The steps: invited
+
+1. Sign in to GitHub, and hide your email address (see above).
+2. Open this repo, then open the `games` folder. **Start inside `games`**: a folder made
+   anywhere else does not show up in the gallery.
+3. Click **Add file**, then **Create new file**.
+4. In the name box, type your folder name, a slash, and `about.md`, like
+   `holiday-trivia-showdown/about.md`. The slash makes the folder. Paste in your `about.md`.
+5. Click **Commit changes**. GitHub says you cannot commit straight to main and offers
+   **Create a new branch for this commit and start a pull request**. That is what we want. Type
+   your folder name as the branch name, then click **Propose changes**.
+6. Fill in your game's name and what your players got stuck on, then click
+   **Create pull request**. Now tick the checkboxes on the page that opens.
+7. Add your game file to the same branch. Near the top of your pull request, click your
+   branch's name. Open `games`, then your folder. Click **Add file**, then **Upload files**,
+   and drag in your game file, named `game.html` (and your photo, if you are adding one).
+   Commit to your branch, not to main.
+8. Change only your own folder. A pull request that changes anything else will not be accepted.
+
+## The steps: your own copy
 
 1. Sign in to GitHub, and hide your email address (see above).
 2. Open the gallery repo and click **Fork** (top right), then **Create fork**. You now have
@@ -77,9 +102,11 @@ game away.
 
 ## What happens next
 
-- Joshua, Kim or Faith from Meet the Moment takes a look, then lets a robot build a **preview**: a copy
-  of the gallery with your game in it. Its link appears in your pull request. This can take a
-  day, so do not worry if nothing happens straight away.
+- A robot builds a **preview**: a copy of the gallery with your game in it. Its link appears
+  in your pull request within a few minutes. Then Joshua, Kim or Faith from Meet the Moment
+  takes a look, which can take a day.
+- Open the preview and look for your game's card. If the build failed saying your folder is
+  in the wrong place, it is not inside `games`: the message says where to move it.
 - Open the preview on your phone and play your game. Then tick the last checkbox.
 - If the build fails, the details say what to fix in plain words. Fix it in your copy, and tell
   us in the pull request.
