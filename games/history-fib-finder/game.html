@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>History Fib Finder</title>
+<meta name="description" content="A pass-and-play party game: spot the fake among three weird history facts.">
+<style>
+/* Layout: one column on an old treasure-map parchment. Title on a red ribbon, facts on stitched museum tags with wax-seal letters, scores as gold coins, rounds in Roman numerals. */
+:root{
+  --bg:#F3E3C3; --grid:#E8D2A8; --panel:#FFF8E8; --ink:#2B1E16; --muted:#7A5F45; --line:#D9BC8C;
+  --seal:#C2362F; --seal-deep:#8E211C; --seal-ink:#FFF3DA;
+  --gold:#E9A824; --gold-deep:#A8720B; --gold-ink:#3A2600;
+  --good:#2F7D4A; --good-soft:#E1EFD9; --fib-soft:#F9DCD3;
+  --p1:#C2362F; --p2:#2E5E9E; --p3:#2F7D4A; --p4:#7B4FA8;
+  --display:"American Typewriter","Rockwell","Courier New",Georgia,serif;
+  --body:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1F1813; --grid:#2A211A; --panel:#2E241C; --ink:#F5E6C8; --muted:#C9AE88; --line:#4D3D2D;
+    --seal:#E0564C; --seal-deep:#9E2F27; --seal-ink:#FFF3DA;
+    --gold:#F2B84B; --gold-deep:#A8720B; --gold-ink:#3A2600;
+    --good:#72C48E; --good-soft:#23331F; --fib-soft:#43241F;
+    --p1:#E0564C; --p2:#6E9BE0; --p3:#72C48E; --p4:#B590E0;
+    color-scheme:dark;
+  }
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{
+  margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;overflow-x:hidden;-webkit-text-size-adjust:100%;
+  background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1.5px,transparent 1.5px),linear-gradient(90deg,var(--grid) 1.5px,transparent 1.5px);
+  background-size:36px 36px;
+}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px;display:flex;flex-direction:column;gap:18px}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.1}
+p{margin:0}
+.screen{display:flex;flex-direction:column;gap:18px}
+
+/* gold-coin score strip */
+.scores{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;background:var(--panel);border:2px solid var(--line);font-weight:800}
+.chip.now{border-color:var(--ink)}
+.coin{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--gold-ink);border:2px solid var(--gold-deep);box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 0 4px var(--gold-deep);font:800 15px var(--body);font-variant-numeric:tabular-nums}
+.coin.bump{animation:coin .7s ease both}
+@keyframes coin{0%{transform:scale(1)}30%{transform:scale(1.45) rotateY(180deg)}100%{transform:scale(1) rotateY(360deg)}}
+.pname{display:inline-flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+
+/* buttons */
+.btn{appearance:none;-webkit-appearance:none;border:3px solid var(--gold-deep);cursor:pointer;min-height:60px;padding:12px 28px;border-radius:18px;background:var(--gold);color:var(--gold-ink);font:800 22px/1.1 var(--body);box-shadow:0 6px 0 var(--gold-deep);transition:transform .08s}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--gold-deep)}
+.btn:focus-visible,.fact:focus-visible,.pick:focus-visible,.link:focus-visible{outline:3px solid var(--p2);outline-offset:3px}
+.link{appearance:none;-webkit-appearance:none;background:none;border:0;color:var(--muted);font:700 16px var(--body);text-decoration:underline;cursor:pointer;min-height:48px;padding:0 12px;align-self:center}
+
+/* start */
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding-top:6px}
+.relics{display:flex;gap:10px;font-size:38px;line-height:1}
+.relics span{display:inline-block;animation:bob 2.4s ease-in-out infinite}
+.relics span:nth-child(2){animation-delay:.3s}.relics span:nth-child(3){animation-delay:.6s}.relics span:nth-child(4){animation-delay:.9s}.relics span:nth-child(5){animation-delay:1.2s}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+.ribbon{background:var(--seal);color:var(--seal-ink);padding:16px 40px 18px;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);transform:rotate(-2deg);max-width:100%}
+.ribbon h1{font-size:clamp(32px,9vw,46px);letter-spacing:.01em}
+.tagline{font:800 21px var(--body)}
+.tagline em{font-style:normal;color:var(--seal)}
+.rule{font-size:18px;max-width:30ch;color:var(--muted)}
+.ask{font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:14px}
+.picks{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.pick{appearance:none;-webkit-appearance:none;cursor:pointer;width:64px;height:64px;border-radius:50%;border:3px solid var(--line);background:var(--panel);color:var(--ink);font:800 26px var(--body);transition:transform .15s}
+.pick[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink);border-color:var(--gold-deep);box-shadow:inset 0 0 0 4px var(--gold),inset 0 0 0 6px var(--gold-deep);transform:scale(1.1) rotate(-6deg)}
+
+/* round */
+.head{display:flex;flex-direction:column;gap:6px;text-align:center}
+.eyebrow{font:800 14px var(--display);color:var(--muted);text-transform:uppercase;letter-spacing:.14em}
+.eyebrow::before,.eyebrow::after{content:" ✦ ";color:var(--gold-deep)}
+.head h2{font-size:clamp(26px,7vw,32px)}
+.facts{display:flex;flex-direction:column;gap:16px}
+.fact{position:relative;appearance:none;-webkit-appearance:none;cursor:pointer;width:100%;display:grid;grid-template-columns:46px 40px 1fr;align-items:center;gap:12px;min-height:88px;padding:16px 18px;border-radius:14px;background:var(--panel);border:3px solid var(--line);outline:2px dashed var(--line);outline-offset:-10px;color:var(--ink);font:600 18px/1.35 var(--body);text-align:left;box-shadow:0 5px 0 var(--line);transition:transform .12s,border-color .15s}
+.fact:nth-child(1){transform:rotate(-.8deg)}
+.fact:nth-child(2){transform:rotate(.7deg)}
+.fact:nth-child(3){transform:rotate(-.4deg)}
+@media (hover:hover){ .fact:not([disabled]):hover{border-color:var(--gold-deep);transform:rotate(0) scale(1.02)} }
+.fact:not([disabled]):active{transform:rotate(0) translateY(4px);box-shadow:0 1px 0 var(--line)}
+.fact[disabled]{cursor:default;color:var(--ink)}
+.letter{width:46px;height:46px;display:grid;place-items:center;background:var(--seal);color:var(--seal-ink);border-radius:48% 52% 46% 54% / 54% 46% 52% 48%;box-shadow:0 3px 0 var(--seal-deep),inset 0 0 0 4px var(--seal),inset 0 0 0 6px var(--seal-deep);font:800 20px var(--display)}
+.emo{font-size:34px;line-height:1;text-align:center}
+.txt{min-width:0}
+.fact.true{opacity:.8}
+.fact.true .letter{background:var(--good);box-shadow:0 3px 0 var(--good),inset 0 0 0 4px var(--good),inset 0 0 0 6px var(--panel)}
+.fact.isfib{border-color:var(--seal);outline-color:var(--seal);background:var(--fib-soft);opacity:1;animation:wobble .6s ease both}
+@keyframes wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}75%{transform:rotate(-1deg)}}
+.tag{position:absolute;top:-14px;right:12px;font:800 15px var(--display);letter-spacing:.08em;padding:2px 10px;border-radius:6px;border:3px double currentColor;background:var(--panel);transform:rotate(-6deg)}
+.tag.f{color:var(--seal);font-size:24px;padding:2px 14px;animation:stamp .45s cubic-bezier(.2,1.6,.4,1) .15s both}
+.tag.t{color:var(--good);transform:rotate(4deg)}
+.voters{grid-column:3;display:flex;gap:6px;flex-wrap:wrap}
+.voters .dot{width:auto;height:auto;padding:2px 9px;border-radius:999px;color:#fff;font:800 13px var(--body)}
+@keyframes stamp{0%{transform:scale(2.6) rotate(-24deg);opacity:0}100%{transform:scale(1) rotate(-10deg);opacity:1}}
+
+/* reveal */
+.truth{background:var(--panel);border:3px solid var(--line);border-radius:8px;padding:16px 18px;font-size:18px;position:relative;box-shadow:0 5px 0 var(--line)}
+.truth::before,.truth::after{content:"";position:absolute;left:-6px;right:-6px;height:12px;border-radius:6px;background:var(--gold);border:2px solid var(--gold-deep)}
+.truth::before{top:-8px}.truth::after{bottom:-8px}
+.truth b{color:var(--seal);font-family:var(--display)}
+.results{display:flex;flex-direction:column;gap:8px;padding-top:6px}
+.res{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;font-weight:700}
+.res.yes{background:var(--good-soft);border:2px solid var(--good);animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.res.no{background:var(--panel);border:2px solid var(--line)}
+.res .pt{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--good)}
+.res .pt .coin{width:26px;height:26px;font-size:13px}
+@keyframes pop{0%{transform:scale(.85)}100%{transform:scale(1)}}
+
+/* pass */
+.pass{align-items:center;text-align:center;padding-top:36px;gap:20px}
+.bigseal{width:110px;height:110px;display:grid;place-items:center;color:var(--seal-ink);font:800 46px var(--display);border-radius:48% 52% 46% 54% / 54% 46% 52% 48%;animation:bob 2.4s ease-in-out infinite}
+.pass h2{font-size:32px}
+.pass .rule{color:var(--muted)}
+
+/* end */
+.wreath{position:relative;width:180px;height:130px;margin:0 auto}
+.wreath svg{position:absolute;inset:0;width:100%;height:100%}
+.wreath .cup{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);font-size:58px;line-height:1;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.leaf{fill:var(--good)}
+.board{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--panel);border:3px solid var(--line);font-size:20px;font-weight:800}
+.row.win{border-color:var(--gold-deep);background:var(--panel);box-shadow:0 5px 0 var(--gold-deep)}
+.row .n{margin-left:auto}
+.row .n.coin{width:40px;height:40px;font-size:18px}
+
+/* confetti */
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:20}
+.bit{position:absolute;top:-24px;width:10px;height:14px;border-radius:2px;animation:fall linear forwards}
+.bit.round{width:16px;height:16px;border-radius:50%;border:2px solid var(--gold-deep)}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+  #confetti{display:none}
+}
+</style>
+</head>
+<body>
+<div id="confetti" aria-hidden="true"></div>
+<div class="wrap">
+  <div class="scores" id="scores" hidden></div>
+
+  <section class="screen" id="s-start">
+    <div class="hero">
+      <div class="relics" aria-hidden="true"><span>🏺</span><span>👑</span><span>📜</span><span>🏛️</span><span>🦕</span></div>
+      <div class="ribbon"><h1>History Fib Finder</h1></div>
+      <p class="tagline">Two facts are true. One is a <em>fib!</em></p>
+      <p class="rule">Read three weird facts from the past, then tap the one that's made up.</p>
+      <p class="ask">How many history detectives?</p>
+      <div class="picks" id="picks">
+        <button class="pick" id="pick1" type="button" aria-pressed="true" data-n="1">1</button>
+        <button class="pick" id="pick2" type="button" aria-pressed="false" data-n="2">2</button>
+        <button class="pick" id="pick3" type="button" aria-pressed="false" data-n="3">3</button>
+        <button class="pick" id="pick4" type="button" aria-pressed="false" data-n="4">4</button>
+      </div>
+      <button class="btn" id="startBtn" type="button">Start!</button>
+    </div>
+  </section>
+
+  <section class="screen pass" id="s-pass" hidden>
+    <div class="bigseal" id="passSeal">2</div>
+    <h2 id="passTitle">Pass the scroll to Player 2!</h2>
+    <p class="rule">Everyone else, no peeking! 🙈</p>
+    <button class="btn" id="readyBtn" type="button">I'm ready</button>
+  </section>
+
+  <section class="screen" id="s-round" hidden>
+    <div class="head">
+      <p class="eyebrow" id="roundLabel">Round I of V</p>
+      <h2 id="prompt">Tap the fib!</h2>
+    </div>
+    <div class="facts" id="facts"></div>
+    <div id="after" hidden class="screen">
+      <p class="truth" id="truth"></p>
+      <div class="results" id="results"></div>
+      <button class="btn" id="nextBtn" type="button">Next round</button>
+    </div>
+  </section>
+
+  <section class="screen" id="s-end" hidden>
+    <div class="wreath" aria-hidden="true">
+      <svg viewBox="0 0 180 130">
+        <g class="leaf">
+          <ellipse cx="40" cy="104" rx="7" ry="15" transform="rotate(-50 40 104)"/>
+          <ellipse cx="28" cy="84" rx="7" ry="15" transform="rotate(-25 28 84)"/>
+          <ellipse cx="24" cy="60" rx="7" ry="15" transform="rotate(-5 24 60)"/>
+          <ellipse cx="30" cy="36" rx="7" ry="15" transform="rotate(20 30 36)"/>
+          <ellipse cx="44" cy="16" rx="7" ry="14" transform="rotate(45 44 16)"/>
+          <ellipse cx="140" cy="104" rx="7" ry="15" transform="rotate(50 140 104)"/>
+          <ellipse cx="152" cy="84" rx="7" ry="15" transform="rotate(25 152 84)"/>
+          <ellipse cx="156" cy="60" rx="7" ry="15" transform="rotate(5 156 60)"/>
+          <ellipse cx="150" cy="36" rx="7" ry="15" transform="rotate(-20 150 36)"/>
+          <ellipse cx="136" cy="16" rx="7" ry="14" transform="rotate(-45 136 16)"/>
+        </g>
+      </svg>
+      <div class="cup">🏆</div>
+    </div>
+    <div class="head"><p class="eyebrow">Hall of Fame</p><h2 id="winner">Player 1 wins!</h2></div>
+    <div class="board" id="board"></div>
+    <button class="btn" id="againBtn" type="button">Play again</button>
+    <button class="link" id="changeBtn" type="button">Change number of players</button>
+  </section>
+</div>
+
+<script>
+// Each round: two true facts, one fib, and the truth behind the fib.
+const BANK = [
+  {t:[["🍅","Ketchup was once sold as medicine."],["🫧","Bubble wrap was first made to be wallpaper."]], f:["🍭","The first popsicle was invented by a king in the year 1600."], why:"An 11-year-old boy invented the popsicle by accident in 1905, when his drink froze outside overnight."},
+  {t:[["🧽","Play-Doh was first made to clean dirty wallpaper."],["🪨","Some ancient Egyptians rested their heads on pillows made of stone."]], f:["⛑️","Vikings wore helmets with horns on them into battle."], why:"No Viking battle helmet with horns has ever been found. The horns came from costumes in the 1800s."},
+  {t:[["🍫","The Aztecs used cocoa beans as money."],["🗼","The Eiffel Tower was only supposed to stand for 20 years."]], f:["🌕","You can see the Great Wall of China from the Moon with just your eyes."], why:"The Great Wall is far too thin to see from the Moon."},
+  {t:[["🥕","Long ago, most carrots were purple or yellow, not orange."],["🍞","Sliced bread was first sold in 1928."]], f:["🛡️","Knights in armor could not stand up if they fell over."], why:"Armor was made for moving. Knights could run, climb and get up just fine."},
+  {t:[["🗽","The Statue of Liberty used to be shiny brown, like a new penny."],["🪥","Early toothbrushes in China used hairs from pigs."]], f:["🍕","The first pizza was made in Japan."], why:"Pizza as we know it comes from Naples, in Italy."},
+  {t:[["🎲","Ancient Egyptians played a board game called Senet."],["🎡","The first Ferris wheel was built for a fair in Chicago in 1893."]], f:["🚲","Ancient Romans rode bicycles to get around."], why:"Bicycles were not invented until the 1800s."},
+  {t:[["♟️","People have been playing chess for more than 1,000 years."],["🍬","People have been chewing gum for thousands of years."]], f:["🎢","The ancient Greeks built the first roller coaster."], why:"Roller coasters grew out of giant ice slides in Russia in the 1600s."},
+  {t:[["🧸","The teddy bear was named after a US president."],["🥪","The sandwich is named after an English earl."]], f:["🐘","Elephants lifted the stones to build the Egyptian pyramids."], why:"Workers moved the huge stones with sleds, ramps and lots of teamwork."},
+  {t:[["👖","Blue jeans were first made as tough work clothes for miners."],["👓","Eyeglasses were invented more than 700 years ago."]], f:["🎮","The first video game was made in the 1800s."], why:"The first video games were made in the 1950s."},
+  {t:[["🍦","Ice cream cones became famous at a big fair in 1904."],["🏅","The ancient Greeks held the first Olympic Games."]], f:["👟","Ancient Romans wore sneakers with rubber soles."], why:"Rubber-soled sneakers did not appear until the 1800s."},
+  {t:[["📜","Ancient Egyptians made paper from a plant called papyrus."],["📧","The first email was sent more than 50 years ago."]], f:["✈️","The first airplane flight lasted a whole day."], why:"The first airplane flight, in 1903, lasted about 12 seconds."},
+  {t:[["🐈","Ancient Egyptians loved cats so much that some cats were made into mummies."],["🍿","People have been eating popcorn for thousands of years."]], f:["🦖","Dinosaurs and the first people lived at the same time."], why:"Dinosaurs died out about 66 million years before the first people."}
+];
+const ROUNDS = 5;
+const ROMAN = ["I","II","III","IV","V"];
+const COLORS = ["--p1","--p2","--p3","--p4"];
+const CHEERS = ["Eureka! Fib busted!","Sharp eye, detective!","History hero!","You cracked the case!"];
+const GENTLE = ["So close! That one really happened.","Good guess! That one's true.","Nice try! History is sneaky."];
+
+let players = 1, scores = [], shown = [], deck = [], r = 0, p = 0, votes = [];
+const $ = id => document.getElementById(id);
+const col = i => `var(${COLORS[i]})`;
+const pickOne = a => a[Math.floor(Math.random()*a.length)];
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function show(id){
+  ["s-start","s-pass","s-round","s-end"].forEach(s => $(s).hidden = s!==id);
+  $("scores").hidden = id==="s-start";
+  window.scrollTo(0,0);
+}
+function drawScores(active){
+  $("scores").innerHTML = scores.map((s,i)=>{
+    const bump = s>(shown[i]||0) ? " bump" : "";
+    const name = players>1 ? `<span class="pname"><span class="dot" style="background:${col(i)}"></span>Player ${i+1}</span>` : `<span class="pname">Score</span>`;
+    return `<span class="chip${i===active?" now":""}"><span class="coin${bump}">${s}</span>${name}</span>`;
+  }).join("");
+  shown = scores.slice();
+}
+
+// Start screen: player count
+$("picks").addEventListener("click", e => {
+  const b = e.target.closest(".pick"); if(!b) return;
+  players = +b.dataset.n;
+  document.querySelectorAll(".pick").forEach(x => x.setAttribute("aria-pressed", x===b));
+});
+$("startBtn").onclick = newGame;
+$("againBtn").onclick = newGame;
+$("changeBtn").onclick = () => show("s-start");
+
+function newGame(){
+  scores = Array(players).fill(0); shown = scores.slice();
+  // Build each round from its answer: the fib is placed first, then the order is shuffled.
+  deck = shuffle(BANK).slice(0,ROUNDS).map(b => ({
+    items: shuffle([...b.t.map(x=>({e:x[0],t:x[1],fib:false})), {e:b.f[0],t:b.f[1],fib:true}]),
+    why: b.why
+  }));
+  r = 0; startRound();
+}
+function startRound(){ votes = []; p = 0; turn(); }
+function turn(){
+  if(p>0){
+    drawScores(p);
+    $("passSeal").style.background = col(p);
+    $("passSeal").textContent = p+1;
+    $("passTitle").textContent = `Pass the scroll to Player ${p+1}!`;
+    show("s-pass");
+  } else drawRound();
+}
+$("readyBtn").onclick = drawRound;
+
+function letterOf(i){ return "ABC"[i]; }
+function drawRound(){
+  const rd = deck[r];
+  drawScores(players>1 ? p : -1);
+  $("roundLabel").textContent = `Round ${ROMAN[r]} of ${ROMAN[ROUNDS-1]}`;
+  $("prompt").textContent = players>1 ? `Player ${p+1}, find the fib!` : "Find the fib!";
+  $("prompt").style.color = players>1 ? col(p) : "";
+  $("after").hidden = true;
+  $("facts").innerHTML = rd.items.map((it,i)=>
+    `<button class="fact" type="button" data-i="${i}"><span class="letter">${letterOf(i)}</span><span class="emo" aria-hidden="true">${it.e}</span><span class="txt">${it.t}</span></button>`).join("");
+  show("s-round");
+}
+$("facts").addEventListener("click", e => {
+  const b = e.target.closest(".fact"); if(!b || b.disabled) return;
+  votes[p] = +b.dataset.i; p++;
+  if(p<players) turn(); else reveal();
+});
+
+function reveal(){
+  const rd = deck[r];
+  const fibIdx = rd.items.findIndex(x=>x.fib);
+  let anyRight = false;
+  votes.forEach((v,k)=>{ if(v===fibIdx){ scores[k]++; anyRight = true; } });
+  drawScores(-1);
+  $("prompt").textContent = anyRight ? "Fib busted!" : "Here's the fib!";
+  $("prompt").style.color = "";
+  $("facts").innerHTML = rd.items.map((it,i)=>{
+    const who = votes.map((v,k)=>v===i?k:-1).filter(k=>k>=0);
+    const chips = who.length ? `<span class="voters">${who.map(k=>`<span class="dot" style="background:${col(k)}">${players>1?"P"+(k+1):"Your pick"}</span>`).join("")}</span>` : "";
+    return `<button class="fact ${it.fib?"isfib":"true"}" type="button" disabled><span class="letter">${letterOf(i)}</span><span class="emo" aria-hidden="true">${it.e}</span><span class="txt">${it.t}</span>${chips}<span class="tag ${it.fib?"f":"t"}">${it.fib?"FIB!":"TRUE ✓"}</span></button>`;
+  }).join("");
+  $("truth").innerHTML = `<b>📜 The real story:</b> ${rd.why}`;
+  $("results").innerHTML = votes.map((v,k)=>{
+    const ok = v===fibIdx;
+    const who = players>1 ? `<span class="dot" style="background:${col(k)}"></span>Player ${k+1}: ` : "";
+    return `<div class="res ${ok?"yes":"no"}">${who}${ok?pickOne(CHEERS):pickOne(GENTLE)}${ok?'<span class="pt">+1 <span class="coin">1</span></span>':""}</div>`;
+  }).join("");
+  $("nextBtn").textContent = r < ROUNDS-1 ? "Next round" : "See the Hall of Fame";
+  $("after").hidden = false;
+  if(anyRight) confetti();
+}
+$("nextBtn").onclick = () => { r++; if(r<ROUNDS) startRound(); else finish(); };
+
+function finish(){
+  const best = Math.max(...scores);
+  const winners = scores.map((s,i)=>s===best?i:-1).filter(i=>i>=0);
+  if(players===1) $("winner").textContent = `You busted ${best} of ${ROUNDS} fibs!`;
+  else if(winners.length===1) $("winner").textContent = `Player ${winners[0]+1} wins!`;
+  else $("winner").textContent = `It's a tie! ${winners.map(i=>"Player "+(i+1)).join(" and ")} share the win!`;
+  $("board").innerHTML = scores.map((s,i)=>{
+    const win = s===best && players>1;
+    const name = players>1 ? `<span class="dot" style="background:${col(i)}"></span>Player ${i+1}${win?" 👑":""}` : "Fibs busted";
+    return `<div class="row${win?" win":""}">${name}<span class="n coin">${s}</span></div>`;
+  }).join("");
+  drawScores(-1);
+  show("s-end");
+  confetti();
+}
+
+function confetti(){
+  const box = $("confetti");
+  const cs = getComputedStyle(document.documentElement);
+  const palette = ["--seal","--p2","--p3","--p4"].map(v=>cs.getPropertyValue(v).trim());
+  const gold = cs.getPropertyValue("--gold").trim();
+  for(let i=0;i<44;i++){
+    const d = document.createElement("div");
+    const isCoin = i%3===0;
+    d.className = "bit" + (isCoin ? " round" : "");
+    d.style.left = Math.random()*100 + "%";
+    d.style.background = isCoin ? gold : pickOne(palette);
+    d.style.animationDuration = (1.4 + Math.random()*1.2) + "s";
+    d.style.animationDelay = (Math.random()*0.3) + "s";
+    box.appendChild(d);
+    setTimeout(()=>d.remove(), 3200);
+  }
+}
+</script>
+</body>
+</html>
