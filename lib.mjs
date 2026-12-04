@@ -10,7 +10,11 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = dirname(fileURLToPath(import.meta.url));
 export const GAMES_DIR = join(ROOT, 'games');
-export const KINDS = { web: 'game.html', prompt: 'prompt.md', tool: 'tool.html' };
+// Everything that belongs at the top of the repo (plus what a build or a laptop leaves there).
+const TOP_LEVEL = new Set(['.git', '.github', '.gitignore', '.netlify', '.DS_Store', 'ADD-YOUR-GAME.md',
+  'PROMPT-FOR-YOUR-AI.md', 'README.md', 'build.mjs', 'check.mjs', 'lib.mjs', 'netlify.toml',
+  'games', 'site', 'dist', 'node_modules']);
+export const KINDS ={ web: 'game.html', prompt: 'prompt.md', tool: 'tool.html' };
 const ALLOWED_EXT = new Set(['.html', '.md', '.jpg', '.jpeg', '.png', '.webp']);
 const HEADSHOT_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 const MAX_FOLDER_BYTES = 3 * 1024 * 1024;
@@ -187,6 +191,16 @@ export function loadGames() {
   const games = [];
   const problems = [];
   const add = (game, message) => problems.push({ game, message });
+
+  // Anything new at the top of the repo is a game that landed in the wrong place. Without
+  // this, the build passes and the game is silently missing from the gallery.
+  for (const name of readdirSync(ROOT).sort()) {
+    if (TOP_LEVEL.has(name)) continue;
+    const isDir = lstatSync(join(ROOT, name)).isDirectory();
+    add(name, isDir
+      ? `The folder "${name}" is in the wrong place. Move it inside the games folder, so it is games/${name.toLowerCase()}, with your game named game.html (or prompt.md, or tool.html) and an about.md beside it.`
+      : `The file "${name}" is in the wrong place. Your files go in your own folder inside the games folder, like games/my-holiday-trivia/.`);
+  }
 
   for (const slug of readdirSync(GAMES_DIR).sort()) {
     const dir = join(GAMES_DIR, slug);
