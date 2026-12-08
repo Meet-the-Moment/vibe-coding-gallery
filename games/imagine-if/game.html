@@ -1,0 +1,2007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Imagine If</title>
+  <style>
+    /* Folk-Modernist Gouache Palette & Tokens */
+    :root {
+      --cobalt: #1B3B82;
+      --vermilion: #D93829;
+      --saffron: #F4B41A;
+      --emerald: #1D7A56;
+      --magenta: #C92A76;
+      --cream: #FAF3E0;
+      --cream-dark: #F1E4C3;
+      --ink: #181412;
+      --white: #FFFDF7;
+      --border: 3px solid var(--ink);
+      --shadow: 4px 4px 0px var(--ink);
+      --shadow-sm: 3px 3px 0px var(--ink);
+      --shadow-lg: 6px 6px 0px var(--ink);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--cobalt);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(244, 180, 26, 0.22) 0%, transparent 32%),
+        radial-gradient(circle at 88% 82%, rgba(201, 42, 118, 0.22) 0%, transparent 34%),
+        radial-gradient(circle at 85% 18%, rgba(29, 122, 86, 0.25) 0%, transparent 28%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .serif {
+      font-family: Georgia, "Times New Roman", Times, serif;
+      letter-spacing: -0.01em;
+    }
+
+    /* App Container */
+    .app-shell {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 16px 14px 36px;
+    }
+
+    /* Persistent Top Score & Round Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--cream);
+      border: var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .round-pill {
+      background: var(--saffron);
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .scores-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .score-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--white);
+      white-space: nowrap;
+    }
+
+    .score-chip.p1 {
+      background: var(--vermilion);
+    }
+
+    .score-chip.p2 {
+      background: var(--emerald);
+    }
+
+    .spark-star {
+      color: var(--saffron);
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    /* Main Card Surface */
+    .card {
+      background: var(--cream);
+      border: var(--border);
+      border-radius: 22px;
+      padding: 20px 18px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+    }
+
+    .screen {
+      display: none;
+      animation: cardIn 0.28s ease-out;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes cardIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Decorative Header Banner */
+    .hero-artwork {
+      width: 100%;
+      border: var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      background: var(--saffron);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .hero-artwork svg,
+    .prompt-artwork svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: var(--magenta);
+      color: var(--white);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    h1.game-title {
+      font-size: 2.2rem;
+      line-height: 1.08;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--cobalt);
+      margin-bottom: 14px;
+    }
+
+    /* Player Name Inputs */
+    .names-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .name-field label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+      color: var(--ink);
+    }
+
+    .name-field input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      background: var(--white);
+      color: var(--ink);
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .name-field input:focus {
+      outline: none;
+      background: #FFF9E6;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* World Setup & Rules Boxes */
+    .world-box {
+      background: var(--white);
+      border: var(--border);
+      border-radius: 16px;
+      padding: 14px 15px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .world-box p {
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+    }
+
+    .world-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .rules-box {
+      background: var(--cream-dark);
+      border: var(--border);
+      border-radius: 16px;
+      padding: 14px 15px;
+      margin-bottom: 18px;
+    }
+
+    .rules-heading {
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--vermilion);
+      margin-bottom: 10px;
+    }
+
+    .steps-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .steps-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2.5px solid var(--ink);
+      background: var(--saffron);
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .steps-list li:nth-child(2) .step-num {
+      background: var(--emerald);
+      color: var(--white);
+    }
+
+    .steps-list li:nth-child(3) .step-num {
+      background: var(--magenta);
+      color: var(--white);
+    }
+
+    /* Primary & Action Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 54px;
+      padding: 14px 20px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      border: var(--border);
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+      text-align: center;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: var(--vermilion);
+      color: var(--white);
+    }
+
+    .btn-emerald {
+      background: var(--emerald);
+      color: var(--white);
+    }
+
+    .btn-saffron {
+      background: var(--saffron);
+      color: var(--ink);
+    }
+
+    .btn-cobalt {
+      background: var(--cobalt);
+      color: var(--white);
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Pass / Privacy Shield Screen */
+    .pass-card {
+      text-align: center;
+      padding: 12px 6px;
+    }
+
+    .pass-icon-circle {
+      width: 84px;
+      height: 84px;
+      margin: 4px auto 16px;
+      border-radius: 50%;
+      border: var(--border);
+      background: var(--saffron);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow);
+    }
+
+    .pass-icon-circle.guess-theme {
+      background: var(--magenta);
+      color: var(--white);
+    }
+
+    .pass-tag {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 2.5px solid var(--ink);
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+      background: var(--cobalt);
+      color: var(--white);
+    }
+
+    .pass-heading {
+      font-size: 1.75rem;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+
+    .pass-desc {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--white);
+      border: var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    /* Prompt & Choice Screen */
+    .role-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 12px;
+      border: 2.5px solid var(--ink);
+      margin-bottom: 12px;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .role-strip.pick-mode {
+      background: var(--saffron);
+      color: var(--ink);
+    }
+
+    .role-strip.guess-mode {
+      background: var(--magenta);
+      color: var(--white);
+    }
+
+    .guess-instruction-box {
+      background: #FFF9E6;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      padding: 12px 13px;
+      margin-bottom: 12px;
+      font-size: 0.91rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.45;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .guess-instruction-title {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--vermilion);
+      margin-bottom: 3px;
+    }
+
+    .prompt-artwork {
+      width: 100%;
+      border: var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .category-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--emerald);
+      margin-bottom: 4px;
+    }
+
+    .prompt-question {
+      font-size: 1.32rem;
+      line-height: 1.24;
+      margin-bottom: 14px;
+      color: var(--ink);
+    }
+
+    /* Option Cards */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .option-btn {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-height: 64px;
+      padding: 12px 14px;
+      text-align: left;
+      background: var(--white);
+      color: var(--ink);
+      border: var(--border);
+      border-radius: 15px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .option-btn.selected {
+      background: var(--saffron);
+      transform: translate(-1px, -1px);
+      box-shadow: var(--shadow);
+    }
+
+    .option-btn.eliminated {
+      background: #E5DEC9;
+      color: #6E685F;
+      opacity: 0.62;
+      cursor: not-allowed;
+      box-shadow: none;
+      text-decoration: line-through;
+    }
+
+    .option-btn.crossed-out {
+      background: #EDE6D3;
+      color: #777067;
+      opacity: 0.68;
+      box-shadow: none;
+      text-decoration: line-through;
+    }
+
+    .option-btn.matched {
+      background: var(--emerald);
+      color: var(--white);
+      animation: popCelebrate 0.45s ease;
+    }
+
+    .rule-out-btn {
+      flex-shrink: 0;
+      width: 58px;
+      padding: 6px 4px;
+      border: var(--border);
+      border-radius: 14px;
+      background: var(--cream-dark);
+      color: var(--ink);
+      font-size: 0.72rem;
+      font-weight: 900;
+      line-height: 1.15;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .rule-out-btn.active {
+      background: var(--ink);
+      color: var(--cream);
+    }
+
+    .rule-out-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    @keyframes popCelebrate {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    .option-badge {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2.5px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: var(--white);
+      margin-top: 2px;
+    }
+
+    .opt-c0 { background: var(--vermilion); }
+    .opt-c1 { background: var(--cobalt); }
+    .opt-c2 { background: var(--emerald); }
+    .opt-c3 { background: var(--magenta); }
+
+    .option-body {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .option-tension {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.7rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--cream-dark);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+    }
+
+    .option-btn.matched .option-tension {
+      background: var(--saffron);
+      color: var(--ink);
+    }
+
+    .option-text {
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.32;
+    }
+
+    /* Confidence Wager Panel */
+    .sub-panel {
+      background: var(--cream-dark);
+      border: var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      margin-bottom: 16px;
+    }
+
+    .sub-panel-title {
+      font-size: 0.8rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--cobalt);
+      margin-bottom: 8px;
+    }
+
+    .wager-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .wager-btn {
+      padding: 10px;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      background: var(--white);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .wager-btn.selected {
+      background: var(--saffron);
+      color: var(--ink);
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    /* Gentle Feedback & Celebration Banners */
+    .feedback-banner {
+      display: none;
+      border: var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-weight: 800;
+      font-size: 0.94rem;
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .feedback-banner.visible {
+      display: block;
+      animation: cardIn 0.22s ease;
+    }
+
+    .feedback-banner.retry {
+      background: #FFE5B4;
+      color: var(--ink);
+    }
+
+    .feedback-banner.success {
+      background: var(--emerald);
+      color: var(--white);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Interactive Remix & Blueprint Screens */
+    .remix-intro {
+      background: var(--white);
+      border: var(--border);
+      border-radius: 15px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+      font-size: 0.93rem;
+      font-weight: 600;
+    }
+
+    .remix-card {
+      background: var(--white);
+      border: var(--border);
+      border-radius: 15px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .remix-card.swapped {
+      background: #FFF9E6;
+      border-color: var(--vermilion);
+    }
+
+    .remix-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .remix-meta {
+      font-size: 0.75rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--cobalt);
+    }
+
+    .swap-mini-btn {
+      padding: 5px 10px;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: var(--saffron);
+      color: var(--ink);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .swap-mini-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .swap-drawer {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 2px dashed rgba(24, 20, 18, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .swap-choice-btn {
+      text-align: left;
+      padding: 8px 10px;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      background: var(--cream);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .swap-choice-btn:hover {
+      background: var(--saffron);
+    }
+
+    .seed-picker-box {
+      background: var(--cream-dark);
+      border: var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin: 14px 0 16px;
+    }
+
+    .seed-option-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      margin-top: 8px;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      background: var(--white);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .seed-option-btn.selected {
+      background: var(--saffron);
+    }
+
+    /* Final Blueprint Screen */
+    .blueprint-header {
+      background: var(--cobalt);
+      color: var(--white);
+      border: var(--border);
+      border-radius: 18px;
+      padding: 18px 16px;
+      margin-bottom: 16px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .blueprint-header h2 {
+      font-size: 1.7rem;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+
+    .spark-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .spark-box {
+      background: var(--cream);
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+
+    .spark-box.total {
+      background: var(--saffron);
+    }
+
+    .spark-box-num {
+      font-size: 1.35rem;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .spark-box-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .story-panel {
+      background: var(--white);
+      border: var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .story-panel h3 {
+      font-size: 1.15rem;
+      color: var(--vermilion);
+      margin-bottom: 8px;
+    }
+
+    .story-panel p {
+      font-size: 0.97rem;
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+
+    .story-panel p:last-child {
+      margin-bottom: 0;
+    }
+
+    .pillars-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pillar-item {
+      background: var(--cream-dark);
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+    }
+
+    .pillar-who {
+      font-weight: 900;
+      color: var(--cobalt);
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .seed-card {
+      background: var(--saffron);
+      border: var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .seed-tag {
+      display: inline-block;
+      background: var(--emerald);
+      color: var(--white);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .seed-card h3 {
+      font-size: 1.2rem;
+      margin-bottom: 6px;
+    }
+
+    .seed-card p {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Persistent Top Bar -->
+    <header class="top-bar" aria-label="Game Status">
+      <div class="round-pill" id="roundIndicator">Intro</div>
+      <div class="scores-wrap">
+        <div class="score-chip p1">
+          <span id="topNameP1">Player 1</span>
+          <span class="spark-star">&#9733;</span>
+          <span id="topScoreP1">0</span>
+        </div>
+        <div class="score-chip p2">
+          <span id="topNameP2">Player 2</span>
+          <span class="spark-star">&#9733;</span>
+          <span id="topScoreP2">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="card">
+      <!-- SCREEN 1: WORLD-BUILDING INTRO -->
+      <section id="introScreen" class="screen active">
+        <div class="hero-artwork" aria-hidden="true">
+          <svg viewBox="0 0 520 155" xmlns="http://www.w3.org/2000/svg">
+            <rect width="520" height="155" fill="#1B3B82"/>
+            <circle cx="95" cy="68" r="38" fill="#F4B41A" stroke="#181412" stroke-width="3"/>
+            <g stroke="#F4B41A" stroke-width="3.5" stroke-linecap="round">
+              <line x1="95" y1="14" x2="95" y2="23"/>
+              <line x1="95" y1="113" x2="95" y2="122"/>
+              <line x1="41" y1="68" x2="50" y2="68"/>
+              <line x1="140" y1="68" x2="149" y2="68"/>
+              <line x1="57" y1="30" x2="63" y2="36"/>
+              <line x1="127" y1="100" x2="133" y2="106"/>
+              <line x1="133" y1="30" x2="127" y2="36"/>
+              <line x1="63" y1="100" x2="57" y2="106"/>
+            </g>
+            <rect x="210" y="42" width="54" height="85" rx="27" fill="#D93829" stroke="#181412" stroke-width="3"/>
+            <rect x="227" y="72" width="20" height="45" rx="10" fill="#FAF3E0" stroke="#181412" stroke-width="2.5"/>
+            <rect x="276" y="56" width="62" height="75" rx="12" fill="#F4B41A" stroke="#181412" stroke-width="3"/>
+            <circle cx="307" cy="82" r="12" fill="#C92A76" stroke="#181412" stroke-width="2.5"/>
+            <path d="M0 122 Q130 82 270 118 T520 105 L520 155 L0 155 Z" fill="#1D7A56" stroke="#181412" stroke-width="3"/>
+            <path d="M395 45 C412 30, 434 34, 444 48 C430 50, 420 56, 412 64 C406 54, 400 49, 395 45 Z" fill="#FAF3E0" stroke="#181412" stroke-width="2.5"/>
+            <circle cx="428" cy="43" r="2.5" fill="#181412"/>
+            <path d="M448 135 C448 105, 474 92, 488 92 C488 112, 472 135, 448 135 Z" fill="#C92A76" stroke="#181412" stroke-width="2.5"/>
+          </svg>
+        </div>
+
+        <span class="title-badge">2-Player Pass-and-Play Party Game</span>
+        <h1 class="game-title">Imagine If</h1>
+        <p class="subtitle">A playful rehearsal for a post-capitalist world of abundance.</p>
+
+        <div class="world-box">
+          <p>
+            <strong>Welcome to tomorrow, reimagined.</strong> Imagine a world where cozy housing, nourishing food, healthcare, and unhurried rest are unconditionally guaranteed for every person on Earth.
+          </p>
+          <p>
+            When money is no longer the excuse, <strong>time and attention remain finite</strong>. Choose what you would prioritize, talk through your guesses out loud, and co-design a future you can practice this week.
+          </p>
+        </div>
+
+        <div class="names-grid">
+          <div class="name-field">
+            <label for="inputP1">Player 1 Name</label>
+            <input type="text" id="inputP1" placeholder="Player 1" maxlength="16" />
+          </div>
+          <div class="name-field">
+            <label for="inputP2">Player 2 Name</label>
+            <input type="text" id="inputP2" placeholder="Player 2" maxlength="16" />
+          </div>
+        </div>
+
+        <div class="rules-box">
+          <div class="rules-heading">How We Play Together</div>
+          <ol class="steps-list">
+            <li>
+              <span class="step-num">1</span>
+              <span><strong>Secret Picks:</strong> Player 1 secretly picks their choices for Rounds 1 &amp; 2, then passes the device so Player 2 can secretly pick for Rounds 3 &amp; 4.</span>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <span><strong>Talk Through Your Guesses:</strong> Put the screen between you both. Walk through each option out loud to narrow it down before locking in your guess—while your partner keeps a poker face!</span>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <span><strong>Remix &amp; Commit:</strong> Review all four choices together, swap one if you want, and pick a <strong>48-Hour Real-World Seed</strong> to try this week.</span>
+            </li>
+          </ol>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="startBtn">
+          Begin Co-Designing &#10140;
+        </button>
+      </section>
+
+      <!-- SCREEN 2: PASS / PRIVACY SHIELD -->
+      <section id="passScreen" class="screen">
+        <div class="pass-card">
+          <div class="pass-icon-circle" id="passIconCircle" aria-hidden="true">
+            <svg width="42" height="42" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="21" cy="21" r="13" fill="#FAF3E0" stroke="#181412" stroke-width="3"/>
+              <circle cx="21" cy="21" r="5" fill="#181412"/>
+            </svg>
+          </div>
+          <span class="pass-tag" id="passTag">Part 1 of 4</span>
+          <h2 class="pass-heading" id="passHeading">Player 1's Turn to Pick</h2>
+          <p class="pass-desc" id="passDesc">
+            Player 2, look away! Player 1 will now secretly choose their answers for Rounds 1 and 2.
+          </p>
+          <button type="button" class="btn btn-saffron" id="readyBtn">
+            Start Player 1's Picks
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: SECRET PICK OR PARTNER GUESS -->
+      <section id="playScreen" class="screen">
+        <div class="role-strip pick-mode" id="roleStrip">
+          <span id="roleLabel">Player 1's Secret Pick</span>
+          <span id="roleSub">Player 2 looks away</span>
+        </div>
+
+        <div class="guess-instruction-box" id="guessInstructionBox" style="display:none;"></div>
+
+        <div class="prompt-artwork" id="promptArtwork" aria-hidden="true"></div>
+
+        <div class="category-label" id="categoryLabel">Tuesday Morning Ritual</div>
+        <h2 class="prompt-question" id="promptQuestion">Prompt text goes here</h2>
+
+        <div class="feedback-banner" id="feedbackBanner" role="status" aria-live="polite"></div>
+
+        <div class="options-list" id="optionsList"></div>
+
+        <!-- Confidence Wager Panel (shown only when guessing) -->
+        <div class="sub-panel" id="wagerPanel" style="display:none;">
+          <div class="sub-panel-title" id="wagerTitle">How confident are you in this guess?</div>
+          <div class="wager-row" id="wagerRow">
+            <button type="button" class="wager-btn selected" id="wager1Btn" data-wager="1">
+              &#9733; 1 Spark (Safe Guess)
+            </button>
+            <button type="button" class="wager-btn" id="wager2Btn" data-wager="2">
+              &#9733;&#9733; 2 Sparks (Bold Bet)
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="confirmBtn" disabled>
+          Lock In Choice
+        </button>
+      </section>
+
+      <!-- SCREEN 4: COLLABORATIVE VETO & REMIX STEP -->
+      <section id="remixScreen" class="screen">
+        <span class="title-badge" style="background:#1D7A56;color:#FFFDF7;">Joint Table Negotiation</span>
+        <h2 class="pass-heading" style="font-size:1.6rem;">Remix Your Shared Future</h2>
+        <div class="remix-intro">
+          Put the screen between you both. Look at your four picks together—you may <strong>swap 1 choice</strong> as a team before locking in your neighborhood blueprint, then pick one <strong>48-hour action</strong> to try this week.
+        </div>
+
+        <div id="remixList"></div>
+
+        <div class="seed-picker-box">
+          <div class="sub-panel-title" style="color:var(--vermilion);">Choose Your 48-Hour Real-World Seed</div>
+          <p style="font-size:0.86rem;font-weight:600;">Which small ritual will you actually enact together in the next two days?</p>
+          <div id="seedOptions"></div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="lockBlueprintBtn">
+          Seal Our Joint Blueprint &#10024;
+        </button>
+      </section>
+
+      <!-- SCREEN 5: FINAL JOINT FUTURE BLUEPRINT -->
+      <section id="endScreen" class="screen">
+        <div class="blueprint-header">
+          <span class="title-badge" style="background:#F4B41A;color:#181412;">Co-Designed Tomorrow</span>
+          <h2>Imagine If: Your Joint Blueprint</h2>
+          <p style="font-size:0.9rem;opacity:0.95;" id="blueprintSubtitle">A shared vision of abundance &amp; mutual joy</p>
+
+          <div class="spark-summary-grid">
+            <div class="spark-box">
+              <div class="spark-box-num" id="endScoreP1">0 &#9733;</div>
+              <div class="spark-box-label" id="endNameP1">Player 1</div>
+            </div>
+            <div class="spark-box">
+              <div class="spark-box-num" id="endScoreP2">0 &#9733;</div>
+              <div class="spark-box-label" id="endNameP2">Player 2</div>
+            </div>
+            <div class="spark-box total">
+              <div class="spark-box-num" id="endScoreTotal">0 &#9733;</div>
+              <div class="spark-box-label">Team Sparks</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="story-panel">
+          <h3>Life in Your Post-Capitalist Neighborhood</h3>
+          <div id="jointNarrative"></div>
+        </div>
+
+        <div class="pillars-list" id="pillarsList"></div>
+
+        <div class="seed-card">
+          <span class="seed-tag">Committed 48-Hour Seed</span>
+          <h3>Practice Tomorrow This Week</h3>
+          <p id="seedBody"></p>
+        </div>
+
+        <div class="btn-stack">
+          <button type="button" class="btn btn-saffron" id="copyBlueprintBtn">
+            Copy Joint Blueprint to Share &#128203;
+          </button>
+          <button type="button" class="btn btn-cobalt" id="playAgainBtn">
+            Play Again &amp; Imagine Anew &#8635;
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // 4 Curated Rounds: Rounds 0 & 1 picked by Player 1; Rounds 2 & 3 picked by Player 2
+      const ROUNDS = [
+        {
+          id: "morning",
+          category: "Round 1 \u2022 Solitude vs. Spontaneous Kinship",
+          prompt: "Nobody ever has to clock in again, so your mornings belong strictly to you. What do you give up to protect your ideal Tuesday?",
+          svg: `<svg viewBox="0 0 520 138" xmlns="http://www.w3.org/2000/svg">
+            <rect width="520" height="138" fill="#F4B41A"/>
+            <path d="M0 98 Q140 68 280 96 T520 84 L520 138 L0 138 Z" fill="#1D7A56" stroke="#181412" stroke-width="3"/>
+            <circle cx="410" cy="46" r="30" fill="#D93829" stroke="#181412" stroke-width="3"/>
+            <path d="M115 112 L115 74 Q115 58 131 58 L165 58 Q181 58 181 74 L181 112 Z" fill="#FAF3E0" stroke="#181412" stroke-width="3"/>
+            <path d="M181 72 C198 72, 198 96, 181 96" fill="none" stroke="#181412" stroke-width="3"/>
+            <path d="M134 46 Q128 34 136 24 M156 46 Q150 34 158 24" fill="none" stroke="#1B3B82" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="275" cy="64" r="18" fill="#C92A76" stroke="#181412" stroke-width="2.5"/>
+            <path d="M275 82 L275 118 M275 100 L256 88 M275 96 L294 84" stroke="#181412" stroke-width="3" stroke-linecap="round"/>
+          </svg>`,
+          options: [
+            {
+              tension: "Radical Solitude",
+              short: "locked-door rooftop tea & quiet sketching",
+              text: "Turn off all comms until noon: sip cardamom tea under a rooftop fig tree in total silence, giving up group plans to protect deep solitude",
+              seed: "Spend 30 morning minutes together with phones in another room—sipping coffee or tea in comfortable silence or sketching out the window."
+            },
+            {
+              tension: "Open-Door Hospitality",
+              short: "loud courtyard sourdough & drop-in neighbors",
+              text: "Keep your courtyard gate wide open: pull warm sourdough from the block oven while neighbors wander in unannounced, trading privacy for lively company",
+              seed: "Bake or pick up warm bread or pastries this week and drop half off at a friend or neighbor's door unannounced."
+            },
+            {
+              tension: "Somatic & Wild",
+              short: "cold river plunges & untimed trail foraging",
+              text: "Leave town at dawn: hike a mossy ridge for wild berries and take a cold river plunge, skipping cozy domestic routines for raw physical aliveness",
+              seed: "Take an unhurried morning walk in a park or trail before checking messages, spotting five wild plants or birds together."
+            },
+            {
+              tension: "Playful Drift",
+              short: "bedside poetry & half-baked philosophical debates",
+              text: "Stay tangled in linen sheets until lunchtime trading wild inventions and reading poetry aloud, letting the whole morning dissolve without structure",
+              seed: "Stay in pajamas 20 minutes longer over breakfast and read two favorite book passages or poems aloud to each other."
+            }
+          ]
+        },
+        {
+          id: "craft",
+          category: "Round 2 \u2022 Deep Mastery vs. Shared Commons",
+          prompt: "Every basic need is guaranteed, yet hours are still finite. Which neighborhood role claims your creative energy?",
+          svg: `<svg viewBox="0 0 520 138" xmlns="http://www.w3.org/2000/svg">
+            <rect width="520" height="138" fill="#1B3B82"/>
+            <rect x="65" y="28" width="120" height="92" rx="14" fill="#FAF3E0" stroke="#181412" stroke-width="3"/>
+            <polygon points="55,32 125,8 195,32" fill="#D93829" stroke="#181412" stroke-width="3"/>
+            <circle cx="125" cy="68" r="20" fill="#F4B41A" stroke="#181412" stroke-width="2.5"/>
+            <rect x="245" y="42" width="90" height="78" rx="45" fill="#1D7A56" stroke="#181412" stroke-width="3"/>
+            <circle cx="290" cy="76" r="14" fill="#C92A76" stroke="#181412" stroke-width="2.5"/>
+            <path d="M385 118 C385 72, 435 55, 455 55 C455 88, 425 118, 385 118 Z" fill="#F4B41A" stroke="#181412" stroke-width="3"/>
+            <rect x="0" y="116" width="520" height="22" fill="#C92A76" stroke="#181412" stroke-width="3"/>
+          </svg>`,
+          options: [
+            {
+              tension: "Tactile Problem-Solving",
+              short: "a greasy-knuckled cargo-bike & kinetic repair shop",
+              text: "Run a noisy fix-it garage turning salvaged parts into custom cargo bikes and wind sculptures—choosing grease under your nails over clean quiet",
+              seed: "Pick one broken, wobbly, or neglected item at home and repair or customize it together tonight."
+            },
+            {
+              tension: "Theatrical Joy",
+              short: "a velvet-cape costume & natural-dye textile loft",
+              text: "Curate a flamboyant textile loft where anyone borrows hand-dyed linens and festival capes—prioritizing beauty and self-expression over utility",
+              seed: "Style an unexpected outfit for each other from your existing closets—or mend or dye a piece of fabric together."
+            },
+            {
+              tension: "Patient Stewardship",
+              short: "a slow-growing heirloom seed bank & apothecary",
+              text: "Tend an aromatic greenhouse of rare heirloom seeds, herbal balms, and local hives—committing to seasons of patient care over instant results",
+              seed: "Pot fresh herbs or windowsill sprouts in reused jars together and label them for your kitchen."
+            },
+            {
+              tension: "Civic Storytelling",
+              short: "an ink-stained risograph zine & oral-history press",
+              text: "Operate a risograph printshop publishing illustrated neighborhood gossip, recipes, and love letters—turning private moments into public lore",
+              seed: "Fold one sheet of paper into an 8-page mini-zine together filled with doodles, inside jokes, and wishes for your block."
+            }
+          ]
+        },
+        {
+          id: "feast",
+          category: "Round 3 \u2022 Intimate Depth vs. Collective Spectacle",
+          prompt: "The solstice arrives and the whole block wants to gather. What kind of evening do you champion?",
+          svg: `<svg viewBox="0 0 520 138" xmlns="http://www.w3.org/2000/svg">
+            <rect width="520" height="138" fill="#C92A76"/>
+            <path d="M0 10 Q130 52 260 12 T520 16" fill="none" stroke="#181412" stroke-width="3"/>
+            <polygon points="75,24 92,48 108,24" fill="#F4B41A" stroke="#181412" stroke-width="2.5"/>
+            <polygon points="185,32 202,56 218,32" fill="#1D7A56" stroke="#181412" stroke-width="2.5"/>
+            <polygon points="315,24 332,48 348,24" fill="#FAF3E0" stroke="#181412" stroke-width="2.5"/>
+            <polygon points="425,28 442,52 458,28" fill="#F4B41A" stroke="#181412" stroke-width="2.5"/>
+            <rect x="60" y="88" width="400" height="22" rx="10" fill="#FAF3E0" stroke="#181412" stroke-width="3"/>
+            <circle cx="150" cy="76" r="14" fill="#D93829" stroke="#181412" stroke-width="2.5"/>
+            <circle cx="260" cy="74" r="16" fill="#F4B41A" stroke="#181412" stroke-width="2.5"/>
+            <circle cx="370" cy="76" r="14" fill="#1D7A56" stroke="#181412" stroke-width="2.5"/>
+            <rect x="0" y="110" width="520" height="28" fill="#1B3B82" stroke="#181412" stroke-width="3"/>
+          </svg>`,
+          options: [
+            {
+              tension: "Slow Feast & Talk",
+              short: "a 200-foot candlelit harvest banquet down the street",
+              text: "Roll out a 200-foot wooden table down the car-free street for a four-hour candlelit potluck—trading big spectacle for lingering table talk",
+              seed: "Cook a 'pantry raid' dinner together where each of you picks three ingredients on hand to invent a dish."
+            },
+            {
+              tension: "Full-Body Spectacle",
+              short: "a brass-band lantern parade & plaza dance floor",
+              text: "Lead a twilight lantern parade with giant papier-mache birds, brass horns, and street dancing—leaving quiet conversation behind for collective euphoria",
+              seed: "Put on an upbeat dance playlist in your living room tonight and dance together for three full songs."
+            },
+            {
+              tension: "Hushed & Cozy",
+              short: "a rooftop blanket cinema with spiced midnight soup",
+              text: "Project dreamy films onto a garden wall while ladling spiced soup into mugs—keeping voices hushed and shoulders wrapped in blankets",
+              seed: "Build a cozy living-room cinema setup with floor cushions, warm mugs of soup or tea, and a favorite film."
+            },
+            {
+              tension: "Interactive Play",
+              short: "a bonfire carnival of 10-minute micro-lessons",
+              text: "Host a bonfire skill-share where elders and kids swap tall tales, juggle, and trade 10-minute mini-lessons—choosing active play over passive lounging",
+              seed: "Teach each other one 5-minute micro-skill (a card trick, stretch, chord, or origami fold) right now."
+            }
+          ]
+        },
+        {
+          id: "wonder",
+          category: "Round 4 \u2022 Rooted Immersion vs. Restless Discovery",
+          prompt: "You get an entire unscheduled month to follow your curiosity. Which trade-off feels most alive to you?",
+          svg: `<svg viewBox="0 0 520 138" xmlns="http://www.w3.org/2000/svg">
+            <rect width="520" height="138" fill="#1D7A56"/>
+            <circle cx="105" cy="48" r="24" fill="#FAF3E0" stroke="#181412" stroke-width="3"/>
+            <polygon points="185,118 265,32 345,118" fill="#1B3B82" stroke="#181412" stroke-width="3"/>
+            <polygon points="285,118 365,46 445,118" fill="#D93829" stroke="#181412" stroke-width="3"/>
+            <path d="M0 108 Q130 92 260 110 T520 102 L520 138 L0 138 Z" fill="#F4B41A" stroke="#181412" stroke-width="3"/>
+            <path d="M415 36 C428 24, 446 26, 456 38 C444 40, 434 45, 428 52 C422 44, 419 40, 415 36 Z" fill="#F4B41A" stroke="#181412" stroke-width="2.5"/>
+          </svg>`,
+          options: [
+            {
+              tension: "Unplanned Drift",
+              short: "sleeper trains from coast to hot springs with zero plan",
+              text: "Hop electric sleeper trains from coastal villages to alpine hot springs with no reservations—giving up predictability for pure serendipity",
+              seed: "Take a local bus, ferry, or train line to a neighborhood stop you have never explored and wander on foot for an hour."
+            },
+            {
+              tension: "Off-Grid Stillness",
+              short: "re-wilding a valley meadow & night-sky observatory",
+              text: "Camp in a re-wilded valley to plant native wildflowers by day and map constellations by night—trading city buzz for deep ecological stillness",
+              seed: "Step outside tonight for 10 minutes of phone-free stargazing or plant native seeds in a sunny pot or patch."
+            },
+            {
+              tension: "Focused Mastery",
+              short: "apprentice-hopping with pottery & boatbuilding masters",
+              text: "Stay rooted in one workshop each week learning wheel-thrown pottery, beekeeping, and wooden boatbuilding—trading sightseeing for true craft",
+              seed: "Grab clay, watercolor paper, or kitchen ingredients and make a small handmade keepsake gift for each other."
+            },
+            {
+              tension: "Nomadic Commons",
+              short: "sailing a solar catamaran delivering books & instruments",
+              text: "Crew a solar catamaran delivering books, instruments, and botanical art between island towns—turning travel itself into a rolling gift",
+              seed: "Visit a Little Free Library or public library together and pick out a surprise book for each other."
+            }
+          ]
+        }
+      ];
+
+      // 8-Step Sequence:
+      // 0-1: P1 picks Rounds 0, 1
+      // 2-3: P2 picks Rounds 2, 3
+      // 4-5: P2 guesses P1's picks for Rounds 0, 1
+      // 6-7: P1 guesses P2's picks for Rounds 2, 3
+      const TURN_FLOW = [
+        { type: "pick", roundIdx: 0, actorIdx: 0, partnerIdx: 1 },
+        { type: "pick", roundIdx: 1, actorIdx: 0, partnerIdx: 1 },
+        { type: "pick", roundIdx: 2, actorIdx: 1, partnerIdx: 0 },
+        { type: "pick", roundIdx: 3, actorIdx: 1, partnerIdx: 0 },
+        { type: "guess", roundIdx: 0, actorIdx: 1, partnerIdx: 0 },
+        { type: "guess", roundIdx: 1, actorIdx: 1, partnerIdx: 0 },
+        { type: "guess", roundIdx: 2, actorIdx: 0, partnerIdx: 1 },
+        { type: "guess", roundIdx: 3, actorIdx: 0, partnerIdx: 1 }
+      ];
+
+      // Game State (completely in-memory, zero personal data collected or stored)
+      const state = {
+        names: ["Player 1", "Player 2"],
+        scores: [0, 0],
+        stepIndex: 0,
+        phase: "intro", // "intro" | "pass" | "play" | "remix" | "end"
+        selectedIndex: null,
+        wager: 1,
+        lockedPicks: [],
+        eliminatedIndices: [],
+        crossedOutIndices: [],
+        firstTry: true,
+        awaitingNextStep: false,
+        swapUsed: false,
+        openSwapIdx: null,
+        chosenSeedRoundIdx: 0
+      };
+
+      // DOM References
+      const topBar = {
+        round: document.getElementById("roundIndicator"),
+        name1: document.getElementById("topNameP1"),
+        name2: document.getElementById("topNameP2"),
+        score1: document.getElementById("topScoreP1"),
+        score2: document.getElementById("topScoreP2")
+      };
+
+      const screens = {
+        intro: document.getElementById("introScreen"),
+        pass: document.getElementById("passScreen"),
+        play: document.getElementById("playScreen"),
+        remix: document.getElementById("remixScreen"),
+        end: document.getElementById("endScreen")
+      };
+
+      const inputP1 = document.getElementById("inputP1");
+      const inputP2 = document.getElementById("inputP2");
+      const startBtn = document.getElementById("startBtn");
+
+      const passIconCircle = document.getElementById("passIconCircle");
+      const passTag = document.getElementById("passTag");
+      const passHeading = document.getElementById("passHeading");
+      const passDesc = document.getElementById("passDesc");
+      const readyBtn = document.getElementById("readyBtn");
+
+      const roleStrip = document.getElementById("roleStrip");
+      const roleLabel = document.getElementById("roleLabel");
+      const roleSub = document.getElementById("roleSub");
+      const guessInstructionBox = document.getElementById("guessInstructionBox");
+      const promptArtwork = document.getElementById("promptArtwork");
+      const categoryLabel = document.getElementById("categoryLabel");
+      const promptQuestion = document.getElementById("promptQuestion");
+      const feedbackBanner = document.getElementById("feedbackBanner");
+      const optionsList = document.getElementById("optionsList");
+
+      const wagerPanel = document.getElementById("wagerPanel");
+      const wagerTitle = document.getElementById("wagerTitle");
+      const wagerRow = document.getElementById("wagerRow");
+      const wager1Btn = document.getElementById("wager1Btn");
+      const wager2Btn = document.getElementById("wager2Btn");
+
+      const confirmBtn = document.getElementById("confirmBtn");
+      const remixList = document.getElementById("remixList");
+      const seedOptions = document.getElementById("seedOptions");
+      const lockBlueprintBtn = document.getElementById("lockBlueprintBtn");
+      const copyBlueprintBtn = document.getElementById("copyBlueprintBtn");
+      const playAgainBtn = document.getElementById("playAgainBtn");
+
+      // Helper: Who originally picked a given round (0-1 -> P1, 2-3 -> P2)
+      function getRoundOwnerIdx(roundIdx) {
+        return roundIdx < 2 ? 0 : 1;
+      }
+
+      // Update Top Status Bar
+      function updateTopBar() {
+        topBar.name1.textContent = state.names[0];
+        topBar.name2.textContent = state.names[1];
+        topBar.score1.textContent = String(state.scores[0]);
+        topBar.score2.textContent = String(state.scores[1]);
+
+        if (state.phase === "intro") {
+          topBar.round.textContent = "Intro";
+        } else if (state.phase === "remix") {
+          topBar.round.textContent = "Remix";
+        } else if (state.phase === "end") {
+          topBar.round.textContent = "Blueprint";
+        } else {
+          const step = TURN_FLOW[state.stepIndex];
+          const modeWord = step.type === "pick" ? "Pick" : "Guess";
+          topBar.round.textContent = modeWord + " \u2022 R" + (step.roundIdx + 1);
+        }
+      }
+
+      // Switch Active Screen
+      function showScreen(screenKey) {
+        Object.keys(screens).forEach(function (key) {
+          screens[key].classList.toggle("active", key === screenKey);
+        });
+        updateTopBar();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // Show Privacy Pass Screen before a player's 2-round batch
+      function enterPassScreen() {
+        state.phase = "pass";
+        const step = TURN_FLOW[state.stepIndex];
+        const actorName = state.names[step.actorIdx];
+        const partnerName = state.names[step.partnerIdx];
+
+        if (step.type === "pick") {
+          const roundsLabel = step.roundIdx === 0 ? "Rounds 1 & 2" : "Rounds 3 & 4";
+          passIconCircle.classList.remove("guess-theme");
+          passTag.textContent = step.roundIdx === 0 ? "Part 1 of 4 \u2022 Secret Picks" : "Part 2 of 4 \u2022 Secret Picks";
+          passHeading.textContent = actorName + "'s Turn to Pick";
+          passDesc.textContent =
+            partnerName + ", look away! " + actorName + " will now secretly choose their answers for " + roundsLabel + ".";
+          readyBtn.className = "btn btn-saffron";
+          readyBtn.textContent = "Start " + actorName + "'s Picks";
+        } else {
+          const roundsLabel = step.roundIdx === 0 ? "Rounds 1 & 2" : "Rounds 3 & 4";
+          passIconCircle.classList.add("guess-theme");
+          passTag.textContent = step.roundIdx === 0 ? "Part 3 of 4 \u2022 Out-Loud Guesses" : "Part 4 of 4 \u2022 Out-Loud Guesses";
+          passHeading.textContent = "Screen Between You Both!";
+          passDesc.textContent =
+            actorName + ", walk through each option out loud to narrow down what " + partnerName +
+            " picked in " + roundsLabel + ". " + partnerName + ", keep a strict poker face until " + actorName + " locks in a guess!";
+          readyBtn.className = "btn btn-emerald";
+          readyBtn.textContent = "Start " + actorName + "'s Out-Loud Guesses";
+        }
+
+        showScreen("pass");
+      }
+
+      // Enter Active Pick or Guess Screen
+      function enterPlayScreen() {
+        state.phase = "play";
+        state.selectedIndex = null;
+        state.eliminatedIndices = [];
+        state.crossedOutIndices = [];
+        state.firstTry = true;
+        state.wager = 1;
+        state.awaitingNextStep = false;
+
+        const step = TURN_FLOW[state.stepIndex];
+        const round = ROUNDS[step.roundIdx];
+        const actorName = state.names[step.actorIdx];
+        const partnerName = state.names[step.partnerIdx];
+        const batchNum = (state.stepIndex % 2) + 1;
+
+        promptArtwork.innerHTML = round.svg;
+        categoryLabel.textContent = round.category;
+        promptQuestion.textContent = round.prompt;
+
+        feedbackBanner.className = "feedback-banner";
+        feedbackBanner.textContent = "";
+
+        if (step.type === "pick") {
+          roleStrip.className = "role-strip pick-mode";
+          roleLabel.textContent = actorName + "'s Secret Pick (" + batchNum + " of 2)";
+          roleSub.textContent = partnerName + " looks away";
+
+          guessInstructionBox.style.display = "none";
+          wagerPanel.style.display = "none";
+
+          confirmBtn.className = "btn btn-primary";
+          confirmBtn.textContent = batchNum === 1
+            ? "Save Choice & Go to Next Question \u279C"
+            : "Finish " + actorName + "'s Picks \u2713";
+          confirmBtn.disabled = true;
+        } else {
+          roleStrip.className = "role-strip guess-mode";
+          roleLabel.textContent = actorName + " Talks It Through (" + batchNum + " of 2)";
+          roleSub.textContent = partnerName + ": Poker Face!";
+
+          guessInstructionBox.style.display = "block";
+          guessInstructionBox.innerHTML =
+            "<span class='guess-instruction-title'>Talk Through Your Thought Process Out Loud</span>" +
+            actorName + ", talk through each option out loud and rule out the ones " + partnerName +
+            " wouldn't pick (tap <strong>Rule out</strong> to cross them off) before selecting your final guess. " +
+            partnerName + ", keep a poker face—no hints!";
+
+          wagerPanel.style.display = "block";
+          wagerTitle.textContent = "Set your confidence wager before locking in:";
+          wagerRow.style.display = "grid";
+          wager1Btn.classList.add("selected");
+          wager2Btn.classList.remove("selected");
+
+          confirmBtn.className = "btn btn-emerald";
+          confirmBtn.textContent = "Lock In Final Guess";
+          confirmBtn.disabled = true;
+        }
+
+        renderOptions();
+        showScreen("play");
+      }
+
+      // Render Multiple Choice Cards
+      function renderOptions() {
+        const step = TURN_FLOW[state.stepIndex];
+        const round = ROUNDS[step.roundIdx];
+        const letters = ["A", "B", "C", "D"];
+        const lockedIdx = state.lockedPicks[step.roundIdx];
+        optionsList.innerHTML = "";
+
+        round.options.forEach(function (opt, idx) {
+          const row = document.createElement("div");
+          row.className = "option-row";
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "option-btn";
+
+          const isEliminated = state.eliminatedIndices.indexOf(idx) !== -1;
+          const isCrossedOut = state.crossedOutIndices.indexOf(idx) !== -1;
+          const isMatched = state.awaitingNextStep && idx === lockedIdx;
+
+          if (isEliminated) {
+            btn.classList.add("eliminated");
+            btn.disabled = true;
+          } else if (isMatched) {
+            btn.classList.add("matched");
+            btn.disabled = true;
+          } else if (state.awaitingNextStep) {
+            btn.disabled = true;
+          } else if (state.selectedIndex === idx) {
+            btn.classList.add("selected");
+          } else if (isCrossedOut) {
+            btn.classList.add("crossed-out");
+          }
+
+          const badge = document.createElement("span");
+          badge.className = "option-badge opt-c" + idx;
+          badge.textContent = isMatched ? "\u2713" : letters[idx];
+
+          const body = document.createElement("div");
+          body.className = "option-body";
+
+          const tensionTag = document.createElement("span");
+          tensionTag.className = "option-tension";
+          tensionTag.textContent = opt.tension;
+
+          const label = document.createElement("span");
+          label.className = "option-text";
+          label.textContent = opt.text;
+
+          body.appendChild(tensionTag);
+          body.appendChild(label);
+
+          btn.appendChild(badge);
+          btn.appendChild(body);
+
+          btn.addEventListener("click", function () {
+            if (isEliminated || state.awaitingNextStep) return;
+            // If user taps a crossed-out option as their final pick, uncross it automatically
+            const crossPos = state.crossedOutIndices.indexOf(idx);
+            if (crossPos !== -1) {
+              state.crossedOutIndices.splice(crossPos, 1);
+            }
+            state.selectedIndex = idx;
+            confirmBtn.disabled = false;
+            renderOptions();
+          });
+
+          row.appendChild(btn);
+
+          // During guessing, add a "Rule out" scratchpad button to support narrowing out loud
+          if (step.type === "guess") {
+            const ruleOutBtn = document.createElement("button");
+            ruleOutBtn.type = "button";
+            ruleOutBtn.className = "rule-out-btn" + (isCrossedOut ? " active" : "");
+            ruleOutBtn.disabled = isEliminated || state.awaitingNextStep;
+            ruleOutBtn.innerHTML = isCrossedOut ? "&#8634;<br>Undo" : "&#10005;<br>Rule out";
+
+            ruleOutBtn.addEventListener("click", function () {
+              if (isEliminated || state.awaitingNextStep) return;
+              const pos = state.crossedOutIndices.indexOf(idx);
+              if (pos === -1) {
+                state.crossedOutIndices.push(idx);
+                if (state.selectedIndex === idx) {
+                  state.selectedIndex = null;
+                  confirmBtn.disabled = true;
+                }
+              } else {
+                state.crossedOutIndices.splice(pos, 1);
+              }
+              renderOptions();
+            });
+
+            row.appendChild(ruleOutBtn);
+          }
+
+          optionsList.appendChild(row);
+        });
+      }
+
+      // Handle Primary Action Button on Play Screen
+      function handleConfirm() {
+        const step = TURN_FLOW[state.stepIndex];
+        const actorName = state.names[step.actorIdx];
+        const partnerName = state.names[step.partnerIdx];
+
+        if (step.type === "pick") {
+          if (state.selectedIndex === null) return;
+          state.lockedPicks[step.roundIdx] = state.selectedIndex;
+          advanceFlow();
+          return;
+        }
+
+        if (step.type === "guess") {
+          if (state.awaitingNextStep) {
+            advanceFlow();
+            return;
+          }
+
+          if (state.selectedIndex === null) return;
+          const targetIdx = state.lockedPicks[step.roundIdx];
+
+          if (state.selectedIndex === targetIdx) {
+            state.awaitingNextStep = true;
+            wagerPanel.style.display = "none";
+
+            const earned = state.firstTry ? state.wager : 0;
+            state.scores[step.actorIdx] += earned;
+            updateTopBar();
+
+            feedbackBanner.className = "feedback-banner success visible";
+            if (state.firstTry) {
+              feedbackBanner.textContent =
+                "\u2728 Exact Match! +" + earned + " Spark" + (earned > 1 ? "s" : "") +
+                " for " + actorName + "! " + partnerName + ", you can drop the poker face now—tell " +
+                actorName + " what tipped the scale for you.";
+            } else {
+              feedbackBanner.textContent =
+                "\u2728 Found it! That's the one " + partnerName +
+                " picked. " + partnerName + ", drop the poker face and share why you chose this one!";
+            }
+
+            confirmBtn.className = "btn btn-primary";
+            if (state.stepIndex === 5) {
+              confirmBtn.textContent = "Pass Device to " + partnerName + " \u279C";
+            } else if (state.stepIndex === 7) {
+              confirmBtn.textContent = "Review All 4 Picks Together \u2728";
+            } else {
+              confirmBtn.textContent = "Guess " + partnerName + "'s Next Pick \u279C";
+            }
+            confirmBtn.disabled = false;
+            renderOptions();
+          } else {
+            state.eliminatedIndices.push(state.selectedIndex);
+            state.firstTry = false;
+            state.selectedIndex = null;
+            wagerRow.style.display = "none";
+            wagerTitle.textContent = "Wager forfeited on missed first guess — talk through the remaining options and pick again:";
+            confirmBtn.disabled = true;
+
+            feedbackBanner.className = "feedback-banner retry visible";
+            feedbackBanner.textContent =
+              "Not that one! " + partnerName + ", keep that poker face—talk through the remaining choices and guess again.";
+            renderOptions();
+          }
+        }
+      }
+
+      // Advance through the 8-step flow or into Remix
+      function advanceFlow() {
+        if (state.stepIndex < TURN_FLOW.length - 1) {
+          state.stepIndex += 1;
+          // Show Pass Screen at steps 0, 2, 4, and 6 (every time the active player changes)
+          if (state.stepIndex % 2 === 0) {
+            enterPassScreen();
+          } else {
+            enterPlayScreen();
+          }
+        } else {
+          enterRemixPhase();
+        }
+      }
+
+      // Collaborative Veto & Remix Screen
+      function enterRemixPhase() {
+        state.phase = "remix";
+        state.swapUsed = false;
+        state.openSwapIdx = null;
+        state.chosenSeedRoundIdx = (state.scores[0] + state.scores[1]) % ROUNDS.length;
+
+        renderRemixList();
+        renderSeedPicker();
+        showScreen("remix");
+      }
+
+      function renderRemixList() {
+        remixList.innerHTML = "";
+
+        ROUNDS.forEach(function (round, idx) {
+          const ownerIdx = getRoundOwnerIdx(idx);
+          const ownerName = state.names[ownerIdx];
+          const pickedIdx = state.lockedPicks[idx];
+          const pickedOpt = round.options[pickedIdx];
+
+          const card = document.createElement("div");
+          card.className = "remix-card" + (state.openSwapIdx === idx ? " swapped" : "");
+
+          const top = document.createElement("div");
+          top.className = "remix-top";
+
+          const meta = document.createElement("span");
+          meta.className = "remix-meta";
+          meta.textContent = ownerName + "'s Pick \u2022 " + pickedOpt.tension;
+
+          const swapBtn = document.createElement("button");
+          swapBtn.type = "button";
+          swapBtn.className = "swap-mini-btn";
+          if (state.swapUsed) {
+            swapBtn.textContent = "Team Swap Used";
+            swapBtn.disabled = true;
+          } else {
+            swapBtn.textContent = state.openSwapIdx === idx ? "Cancel" : "Swap Pick (1 Left)";
+          }
+
+          swapBtn.addEventListener("click", function () {
+            if (state.swapUsed) return;
+            state.openSwapIdx = state.openSwapIdx === idx ? null : idx;
+            renderRemixList();
+          });
+
+          top.appendChild(meta);
+          top.appendChild(swapBtn);
+
+          const desc = document.createElement("div");
+          desc.style.fontSize = "0.9rem";
+          desc.style.fontWeight = "700";
+          desc.textContent = pickedOpt.text;
+
+          card.appendChild(top);
+          card.appendChild(desc);
+
+          if (!state.swapUsed && state.openSwapIdx === idx) {
+            const drawer = document.createElement("div");
+            drawer.className = "swap-drawer";
+
+            round.options.forEach(function (altOpt, altIdx) {
+              if (altIdx === pickedIdx) return;
+              const altBtn = document.createElement("button");
+              altBtn.type = "button";
+              altBtn.className = "swap-choice-btn";
+              altBtn.textContent = "Switch to [" + altOpt.tension + "]: " + altOpt.short;
+
+              altBtn.addEventListener("click", function () {
+                state.lockedPicks[idx] = altIdx;
+                state.swapUsed = true;
+                state.openSwapIdx = null;
+                renderRemixList();
+                renderSeedPicker();
+              });
+
+              drawer.appendChild(altBtn);
+            });
+
+            card.appendChild(drawer);
+          }
+
+          remixList.appendChild(card);
+        });
+      }
+
+      function renderSeedPicker() {
+        seedOptions.innerHTML = "";
+        const candidateIndices = [
+          state.scores[0] % ROUNDS.length,
+          (state.scores[1] + 2) % ROUNDS.length
+        ];
+        if (candidateIndices[0] === candidateIndices[1]) {
+          candidateIndices[1] = (candidateIndices[0] + 1) % ROUNDS.length;
+        }
+
+        if (candidateIndices.indexOf(state.chosenSeedRoundIdx) === -1) {
+          state.chosenSeedRoundIdx = candidateIndices[0];
+        }
+
+        candidateIndices.forEach(function (rIdx) {
+          const opt = ROUNDS[rIdx].options[state.lockedPicks[rIdx]];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "seed-option-btn" + (state.chosenSeedRoundIdx === rIdx ? " selected" : "");
+          btn.textContent = opt.seed;
+
+          btn.addEventListener("click", function () {
+            state.chosenSeedRoundIdx = rIdx;
+            renderSeedPicker();
+          });
+
+          seedOptions.appendChild(btn);
+        });
+      }
+
+      // Build Final Joint Future Blueprint Screen
+      function renderBlueprintScreen() {
+        state.phase = "end";
+        const totalSparks = state.scores[0] + state.scores[1];
+        const p1 = state.names[0];
+        const p2 = state.names[1];
+
+        document.getElementById("blueprintSubtitle").textContent =
+          p1 + " & " + p2 + "'s shared vision of abundance & mutual joy";
+        document.getElementById("endNameP1").textContent = p1;
+        document.getElementById("endNameP2").textContent = p2;
+        document.getElementById("endScoreP1").textContent = state.scores[0] + " \u2605";
+        document.getElementById("endScoreP2").textContent = state.scores[1] + " \u2605";
+        document.getElementById("endScoreTotal").textContent = totalSparks + " \u2605";
+
+        const c0 = ROUNDS[0].options[state.lockedPicks[0]];
+        const c1 = ROUNDS[1].options[state.lockedPicks[1]];
+        const c2 = ROUNDS[2].options[state.lockedPicks[2]];
+        const c3 = ROUNDS[3].options[state.lockedPicks[3]];
+
+        const narrativeEl = document.getElementById("jointNarrative");
+        narrativeEl.innerHTML =
+          "<p>In your post-capitalist community, every Tuesday begins unhurriedly with <strong>" +
+          c0.short +
+          "</strong>\u2014because nobody has to trade their mornings for rent or groceries.</p>" +
+          "<p>By afternoon, <strong>" + p1 + "</strong> opens the doors to <strong>" +
+          c1.short +
+          "</strong>, while <strong>" + p2 + "</strong> helps gather the whole block for <strong>" +
+          c2.short +
+          "</strong>.</p>" +
+          "<p>And whenever wanderlust calls, the two of you set out together for <strong>" +
+          c3.short +
+          "</strong>\u2014knowing your home, neighbors, and commons will welcome you back with open arms.</p>";
+
+        const pillarsList = document.getElementById("pillarsList");
+        pillarsList.innerHTML = "";
+        ROUNDS.forEach(function (round, idx) {
+          const ownerName = state.names[getRoundOwnerIdx(idx)];
+          const pickedOpt = round.options[state.lockedPicks[idx]];
+          const item = document.createElement("div");
+          item.className = "pillar-item";
+          item.innerHTML =
+            "<span class='pillar-who'>" + ownerName + "'s Vision \u2022 " + pickedOpt.tension + "</span>" +
+            "<strong>" + pickedOpt.text + "</strong>";
+          pillarsList.appendChild(item);
+        });
+
+        const chosenSeedOpt = ROUNDS[state.chosenSeedRoundIdx].options[state.lockedPicks[state.chosenSeedRoundIdx]];
+        document.getElementById("seedBody").textContent = chosenSeedOpt.seed;
+
+        copyBlueprintBtn.textContent = "Copy Joint Blueprint to Share \uD83D\uDCCB";
+        showScreen("end");
+      }
+
+      // Copy Blueprint text to clipboard
+      function copyBlueprintText() {
+        const p1 = state.names[0];
+        const p2 = state.names[1];
+        const totalSparks = state.scores[0] + state.scores[1];
+        const c0 = ROUNDS[0].options[state.lockedPicks[0]];
+        const c1 = ROUNDS[1].options[state.lockedPicks[1]];
+        const c2 = ROUNDS[2].options[state.lockedPicks[2]];
+        const c3 = ROUNDS[3].options[state.lockedPicks[3]];
+        const seed = ROUNDS[state.chosenSeedRoundIdx].options[state.lockedPicks[state.chosenSeedRoundIdx]].seed;
+
+        const summary = [
+          "IMAGINE IF: " + p1 + " & " + p2 + "'s Joint Blueprint (" + totalSparks + " Team Sparks)",
+          "",
+          "\u2022 Round 1 (" + p1 + "): " + c0.short,
+          "\u2022 Round 2 (" + p1 + "): " + c1.short,
+          "\u2022 Round 3 (" + p2 + "): " + c2.short,
+          "\u2022 Round 4 (" + p2 + "): " + c3.short,
+          "",
+          "Our 48-Hour Real-World Seed:",
+          seed
+        ].join("\n");
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summary).then(function () {
+            copyBlueprintBtn.textContent = "Copied to Clipboard! \u2713";
+          });
+        } else {
+          copyBlueprintBtn.textContent = "Select & Copy Above \u2713";
+        }
+      }
+
+      // Reset Game for a Fresh Playthrough
+      function resetGame() {
+        state.scores = [0, 0];
+        state.stepIndex = 0;
+        state.phase = "intro";
+        state.selectedIndex = null;
+        state.wager = 1;
+        state.lockedPicks = [];
+        state.eliminatedIndices = [];
+        state.crossedOutIndices = [];
+        state.firstTry = true;
+        state.awaitingNextStep = false;
+        state.swapUsed = false;
+        state.openSwapIdx = null;
+        showScreen("intro");
+      }
+
+      // Event Listeners
+      startBtn.addEventListener("click", function () {
+        const n1 = inputP1.value.trim();
+        const n2 = inputP2.value.trim();
+        state.names = [n1 || "Player 1", n2 || "Player 2"];
+        state.scores = [0, 0];
+        state.stepIndex = 0;
+        state.lockedPicks = [];
+        enterPassScreen();
+      });
+
+      readyBtn.addEventListener("click", function () {
+        if (state.phase === "pass") {
+          enterPlayScreen();
+        }
+      });
+
+      wager1Btn.addEventListener("click", function () {
+        state.wager = 1;
+        wager1Btn.classList.add("selected");
+        wager2Btn.classList.remove("selected");
+      });
+
+      wager2Btn.addEventListener("click", function () {
+        state.wager = 2;
+        wager2Btn.classList.add("selected");
+        wager1Btn.classList.remove("selected");
+      });
+
+      confirmBtn.addEventListener("click", handleConfirm);
+      lockBlueprintBtn.addEventListener("click", renderBlueprintScreen);
+      copyBlueprintBtn.addEventListener("click", copyBlueprintText);
+      playAgainBtn.addEventListener("click", resetGame);
+
+      // Initialize UI
+      updateTopBar();
+    })();
+  </script>
+</body>
+</html>
