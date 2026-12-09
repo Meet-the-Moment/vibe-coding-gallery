@@ -33,7 +33,7 @@ body.party{animation:partybg 4s ease-in-out infinite alternate}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
 
-#app{height:100%;display:grid;grid-template-rows:auto 1fr}
+#app{height:100%;height:100dvh;display:grid;grid-template-rows:auto 1fr}
 
 /* header */
 header{display:flex;align-items:center;gap:14px;padding:12px 18px;flex-wrap:wrap}
@@ -305,7 +305,7 @@ const RAW=[
  ["all","🎅","Ho Ho Ho Chain","Go around the circle. Each person adds one more 'Ho' in a new silly voice. How long can the chain get?",40,1],
  ["all","⛄","Melting Snowman","Stand tall and round like a snowman. Slowly melt into a puddle, with sound effects.",20,1],
  ["all","🎄","Human Christmas Tree","Build a tree together. Tallest in the middle, arms out like branches. Someone is the star on top!",30,1],
- ["all","🍪","Cookie Tiptoe","Carry an invisible plate of cookies and tiptoe past a sleeping Santa. If the littlest boss claps, freeze!",25,1],
+ ["all","🍪","Cookie Tiptoe","Carry an invisible plate of cookies and tiptoe past a sleeping Santa. If the littlest one claps, freeze!",25,1],
  ["all","🔔","Jingle Body","Shake your whole body like a jingle bell. Make a jingle sound and jingle across the room.",15,1],
  ["grown","🎁","Mystery Present","A grown-up acts out a very silly present. Everyone else guesses what is in the box.",40,1],
  ["all","🧝","The Late Elf","You are an elf who is VERY late for work. Hurry around the room doing elf jobs.",25,1]
@@ -320,9 +320,10 @@ const RATES=[
 ];
 
 /* ---------- state ---------- */
-const S={phase:"setup",len:12,holiday:true,sound:true,round:0,meter:0,stars:0,
+const S={phase:"setup",len:12,holiday:true,small:false,sound:true,round:0,meter:0,stars:0,
   used:new Set(),prevWho:null,hadLittlest:false,hadKids:false,card:null,stage:"ready",timer:null,left:0,total:0,party:null};
 const panel=$("#panel"), creature=$("#creature");
+const fits=c=>(S.holiday||!c.x)&&!(S.small&&(c.who==="pairs"||c.who==="teams"));
 
 /* ---------- audio ---------- */
 let AC=null;
@@ -442,7 +443,8 @@ function renderSetup(){
         ${lens.map(l=>`<button data-act="len" data-len="${l[0]}" aria-pressed="${l[0]===S.len}">${l[1]}<small>${l[2]}</small></button>`).join("")}
       </div></div>
       <div class="optrow"><span>Extras</span><div class="seg">
-        <button class="tog" data-act="tog" data-k="holiday" data-label="Holiday challenges" aria-pressed="${S.holiday}"></button>
+        <button class="tog" data-act="tog" data-k="holiday" data-label="Christmas challenges" aria-pressed="${S.holiday}"></button>
+        <button class="tog" data-act="tog" data-k="small" data-label="Small group (2–3 people)" aria-pressed="${S.small}"></button>
       </div></div>
     </div>
     <div><button class="btn big" data-act="start">Start the silliness</button></div>
@@ -451,7 +453,7 @@ function renderSetup(){
 }
 
 function pickWho(){
-  const pool=CARDS.filter(c=>(S.holiday||!c.x)&&!S.used.has(c.id));
+  const pool=CARDS.filter(c=>fits(c)&&!S.used.has(c.id));
   const whos=[...new Set(pool.map(c=>c.who))];
   if(S.round===0&&whos.includes("all")) return "all";
   if(S.round>=2&&!S.hadLittlest&&whos.includes("littlest")&&S.prevWho!=="littlest") return "littlest";
@@ -462,8 +464,8 @@ function pickWho(){
   return opts[0];
 }
 function pickCard(){
-  let pool=CARDS.filter(c=>(S.holiday||!c.x)&&!S.used.has(c.id));
-  if(pool.length<4){ const cur=S.card?S.card.id:-1; S.used=new Set(cur>=0?[cur]:[]); pool=CARDS.filter(c=>(S.holiday||!c.x)&&!S.used.has(c.id)); }
+  let pool=CARDS.filter(c=>fits(c)&&!S.used.has(c.id));
+  if(pool.length<4){ const cur=S.card?S.card.id:-1; S.used=new Set(cur>=0?[cur]:[]); pool=CARDS.filter(c=>fits(c)&&!S.used.has(c.id)); }
   const who=pickWho();
   const c=rand(pool.filter(x=>x.who===who))||rand(pool);
   S.used.add(c.id);
@@ -605,7 +607,7 @@ function renderEnd(){
     <h2 class="shout">You did it!</h2>
     <p class="partysmall">Grumbleroo is awake and he loves every one of you.</p>
     <p class="stars">${S.stars} silly stars earned</p>
-    <p class="partysmall">Last job: everybody hug someone and say "good job, team!"</p>
+    <p class="partysmall">Last job: hug or high-five someone and say "good job, team!"</p>
     <div class="controls" style="justify-content:center">
       <button class="btn mint" data-act="again">Play again</button>
       <button class="btn small cream" data-act="more">More dancing</button>
