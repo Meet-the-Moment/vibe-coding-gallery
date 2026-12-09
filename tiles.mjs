@@ -19,6 +19,7 @@ const COLOURS = {
   'bardic-beats': { a: '#c04cff', edge: '#1a0b33', lamp: '#ffd36a' },
   'imagine-if': { a: '#ff7ac6', edge: '#2a1450', lamp: '#fff3b0' },
   'moms-house-of-chaos': { a: '#ff6f61', edge: '#0c4a4f', lamp: '#ffd23f' },
+  'random-pictionary': { a: '#f2784b', edge: '#3b2f2a', lamp: '#f4b740' },
 };
 
 const star = (x, y, r, fill) => {
