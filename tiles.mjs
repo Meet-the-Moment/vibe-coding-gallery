@@ -15,6 +15,7 @@ const COLOURS = {
   'history-fib-finder': { a: '#f2c14e', edge: '#3b0c14', lamp: '#ffe9a8' },
   'ethics-trivia': { a: '#f4c430', edge: '#081430', lamp: '#ffe680' },
   'which-sweater-fits-which-kitten': { a: '#1ab1d2', edge: '#0d3a57', lamp: '#fff3b0' },
+  'wake-the-grumbleroo': { a: '#f28c28', edge: '#0b3a44', lamp: '#ffe680' },
 };
 
 const star = (x, y, r, fill) => {
