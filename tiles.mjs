@@ -15,6 +15,10 @@ const COLOURS = {
   'history-fib-finder': { a: '#f2c14e', edge: '#3b0c14', lamp: '#ffe9a8' },
   'ethics-trivia': { a: '#f4c430', edge: '#081430', lamp: '#ffe680' },
   'which-sweater-fits-which-kitten': { a: '#1ab1d2', edge: '#0d3a57', lamp: '#fff3b0' },
+  'wake-the-grumbleroo': { a: '#f28c28', edge: '#0b3a44', lamp: '#ffe680' },
+  'bardic-beats': { a: '#c04cff', edge: '#1a0b33', lamp: '#ffd36a' },
+  'imagine-if': { a: '#ff7ac6', edge: '#2a1450', lamp: '#fff3b0' },
+  'moms-house-of-chaos': { a: '#ff6f61', edge: '#0c4a4f', lamp: '#ffd23f' },
 };
 
 const star = (x, y, r, fill) => {
