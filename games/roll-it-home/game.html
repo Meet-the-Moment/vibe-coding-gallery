@@ -122,6 +122,12 @@
         .round-text { font-size: 1.1rem; }
         .board-count { font-size: 0.9rem; color: #a09282; }
         .moves-text { font-size: 1.1rem; background: #fff; padding: 4px 12px; border-radius: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .music-btn {
+            margin-top: 6px; font-size: 0.9rem; color: var(--text-color);
+            background: #fff; border: 2px solid var(--line-color); border-radius: 15px;
+            padding: 3px 12px; cursor: pointer;
+        }
+        .music-btn[aria-pressed="false"] { color: #7a6b5d; background: #f4ebd8; }
 
         #board-wrapper {
             flex: 1 1 auto;
@@ -396,6 +402,7 @@
                 </div>
                 <div class="header-right">
                     <div class="moves-text">Moves: <span id="ui-moves">0</span> · Best: <span id="ui-par">0</span></div>
+                    <button type="button" tabindex="-1" class="music-btn" id="btn-music" aria-pressed="true" onclick="toggleMusic()">♪ Music on</button>
                 </div>
             </div>
 
@@ -769,6 +776,75 @@
         noise.stop(t + duration); lfo.stop(t + duration);
     }
 
+    // --- Background music: an original 8-bar tune, made in the browser and looped ---
+    // Notes are MIDI numbers (72 = middle-high C), one per eighth note; 0 is a rest.
+    const MUSIC_BPM = 112;
+    const MUSIC_MELODY = [
+        76, 79, 81, 79, 76, 74, 72, 74,   76, 79, 81, 84, 81, 79, 76, 0,
+        74, 76, 79, 76, 74, 72, 74, 76,   72, 0, 0, 0, 67, 69, 72, 74,
+        76, 76, 79, 81, 84, 81, 79, 76,   74, 76, 74, 72, 69, 72, 74, 0,
+        76, 79, 81, 79, 76, 74, 76, 79,   72, 0, 0, 0, 0, 0, 0, 0
+    ];
+    const MUSIC_BASS = [48, 45, 41, 43, 48, 45, 43, 48]; // One root note per bar: C, A, F, G...
+    let musicOn = true, musicTimer = null, musicGain = null, musicStep = 0, nextNoteTime = 0;
+
+    const midiToHz = n => 440 * Math.pow(2, (n - 69) / 12);
+
+    function playMusicNote(ctx, midi, t, type, length, level) {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(midiToHz(midi), t);
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(level, t + 0.01);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + length);
+        osc.connect(env).connect(musicGain);
+        osc.start(t); osc.stop(t + length + 0.02);
+    }
+
+    // Schedules notes a little ahead of time so the beat stays steady
+    function scheduleMusic() {
+        const ctx = audioCtx;
+        const eighth = 60 / MUSIC_BPM / 2;
+        while (nextNoteTime < ctx.currentTime + 0.25) {
+            const note = MUSIC_MELODY[musicStep];
+            if (note) playMusicNote(ctx, note, nextNoteTime, 'triangle', 0.28, 0.9);
+            if (musicStep % 4 === 0) playMusicNote(ctx, MUSIC_BASS[Math.floor(musicStep / 8)], nextNoteTime, 'sine', 0.45, 1);
+            nextNoteTime += eighth;
+            musicStep = (musicStep + 1) % MUSIC_MELODY.length;
+        }
+    }
+
+    function startMusic() {
+        const ctx = getAudio();
+        if (!ctx || musicTimer) return;
+        // Quieter than the sound effects, and kept off the loud effects bus
+        musicGain = ctx.createGain();
+        musicGain.gain.value = 0.45;
+        musicGain.connect(ctx.destination);
+        nextNoteTime = ctx.currentTime + 0.1;
+        musicTimer = setInterval(scheduleMusic, 100);
+    }
+
+    function stopMusic() {
+        if (!musicTimer) return;
+        clearInterval(musicTimer);
+        musicTimer = null;
+        const g = musicGain, ctx = audioCtx;
+        g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
+        setTimeout(() => g.disconnect(), 400);
+    }
+
+    function toggleMusic() {
+        musicOn = !musicOn;
+        if (musicOn) startMusic(); else stopMusic();
+        const btn = document.getElementById('btn-music');
+        btn.setAttribute('aria-pressed', String(musicOn));
+        btn.innerText = musicOn ? '♪ Music on' : '♪ Music off';
+        if (document.activeElement) document.activeElement.blur();
+        screens.game.focus();
+    }
+
     // --- State ---
     let state = {
         boardIndex: 0, 
@@ -825,6 +901,7 @@
     function startGame() {
         state.boardIndex = 0; state.score = 0; nextBoard = null;
         getAudio(); // Browsers only allow sound after a tap or key press, so unlock it here
+        if (musicOn) startMusic();
         if (document.activeElement) document.activeElement.blur();
         showScreen('game');
         window.focus();
