@@ -585,17 +585,39 @@
         osc.frequency.exponentialRampToValueAtTime(420, t + 0.45);
         // The filter sweep is the mouth opening and closing: "mee-ow"
         const mouth = ctx.createBiquadFilter();
-        mouth.type = 'bandpass'; mouth.Q.value = 3;
+        mouth.type = 'bandpass'; mouth.Q.value = 2;
         mouth.frequency.setValueAtTime(900, t);
         mouth.frequency.linearRampToValueAtTime(1800, t + 0.15);
         mouth.frequency.linearRampToValueAtTime(900, t + 0.45);
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.5, t + 0.04);
-        gain.gain.setValueAtTime(0.5, t + 0.3);
+        gain.gain.exponentialRampToValueAtTime(1.4, t + 0.04);
+        gain.gain.setValueAtTime(1.4, t + 0.3);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
         osc.connect(mouth).connect(gain).connect(ctx.destination);
         osc.start(t); osc.stop(t + 0.52);
+    }
+
+    // A light chihuahua bark: two quick, high yips
+    function playBark() {
+        const ctx = getAudio(); if (!ctx) return;
+        [0, 0.16].forEach(offset => {
+            const t = ctx.currentTime + offset;
+            const osc = ctx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(1100, t);
+            osc.frequency.exponentialRampToValueAtTime(1500, t + 0.03);
+            osc.frequency.exponentialRampToValueAtTime(750, t + 0.11);
+            const mouth = ctx.createBiquadFilter();
+            mouth.type = 'bandpass'; mouth.Q.value = 1.5;
+            mouth.frequency.setValueAtTime(1800, t);
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(0.8, t + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+            osc.connect(mouth).connect(gain).connect(ctx.destination);
+            osc.start(t); osc.stop(t + 0.13);
+        });
     }
 
     function playPurr() {
@@ -931,6 +953,7 @@
     // Explicitly mapping roll(dx, dy) where dx is horizontal change, dy is vertical
     function roll(dx, dy) {
         if (state.isRolling) return;
+        getAudio(); // Some browsers pause sound between taps; each move wakes it again
         
         let sim = simulateRollGameplay(
             state.board.size, state.board.obstacles, state.board.patrollers, 
@@ -1011,7 +1034,8 @@
             
             setTimeout(() => ballEl.classList.remove('anim-squish-x', 'anim-squish-y'), effectDuration);
 
-            if (hitStaticCoord || hitPatrollerData) playMeow();
+            if (hitPatrollerData) playBark();
+            else if (hitStaticCoord) playMeow();
 
             // Wobble hit object
             if (hitStaticCoord) {
@@ -1028,7 +1052,8 @@
 
     function handleWin() {
         kittenEl.classList.add('anim-pounce');
-        playPurr();
+        playMeow();
+        setTimeout(playPurr, 450); // Purr once the meow is done
         for(let i=0; i<3; i++) {
             setTimeout(() => {
                 let heart = document.createElement('div'); heart.className = 'heart';
