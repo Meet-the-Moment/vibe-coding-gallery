@@ -1167,9 +1167,6 @@
         </div>
 
         <div class="btn-stack">
-          <button type="button" class="btn btn-saffron" id="copyBlueprintBtn">
-            Copy Joint Blueprint to Share &#128203;
-          </button>
           <button type="button" class="btn btn-cobalt" id="playAgainBtn">
             Play Again &amp; Imagine Anew &#8635;
           </button>
@@ -1432,7 +1429,6 @@
       const remixList = document.getElementById("remixList");
       const seedOptions = document.getElementById("seedOptions");
       const lockBlueprintBtn = document.getElementById("lockBlueprintBtn");
-      const copyBlueprintBtn = document.getElementById("copyBlueprintBtn");
       const playAgainBtn = document.getElementById("playAgainBtn");
 
       // Helper: Who originally picked a given round (0-1 -> P1, 2-3 -> P2)
@@ -1912,40 +1908,7 @@
         const chosenSeedOpt = ROUNDS[state.chosenSeedRoundIdx].options[state.lockedPicks[state.chosenSeedRoundIdx]];
         document.getElementById("seedBody").textContent = chosenSeedOpt.seed;
 
-        copyBlueprintBtn.textContent = "Copy Joint Blueprint to Share \uD83D\uDCCB";
         showScreen("end");
-      }
-
-      // Copy Blueprint text to clipboard
-      function copyBlueprintText() {
-        const p1 = state.names[0];
-        const p2 = state.names[1];
-        const totalSparks = state.scores[0] + state.scores[1];
-        const c0 = ROUNDS[0].options[state.lockedPicks[0]];
-        const c1 = ROUNDS[1].options[state.lockedPicks[1]];
-        const c2 = ROUNDS[2].options[state.lockedPicks[2]];
-        const c3 = ROUNDS[3].options[state.lockedPicks[3]];
-        const seed = ROUNDS[state.chosenSeedRoundIdx].options[state.lockedPicks[state.chosenSeedRoundIdx]].seed;
-
-        const summary = [
-          "IMAGINE IF: " + p1 + " & " + p2 + "'s Joint Blueprint (" + totalSparks + " Team Sparks)",
-          "",
-          "\u2022 Round 1 (" + p1 + "): " + c0.short,
-          "\u2022 Round 2 (" + p1 + "): " + c1.short,
-          "\u2022 Round 3 (" + p2 + "): " + c2.short,
-          "\u2022 Round 4 (" + p2 + "): " + c3.short,
-          "",
-          "Our 48-Hour Real-World Seed:",
-          seed
-        ].join("\n");
-
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(summary).then(function () {
-            copyBlueprintBtn.textContent = "Copied to Clipboard! \u2713";
-          });
-        } else {
-          copyBlueprintBtn.textContent = "Select & Copy Above \u2713";
-        }
       }
 
       // Reset Game for a Fresh Playthrough
@@ -1996,7 +1959,6 @@
 
       confirmBtn.addEventListener("click", handleConfirm);
       lockBlueprintBtn.addEventListener("click", renderBlueprintScreen);
-      copyBlueprintBtn.addEventListener("click", copyBlueprintText);
       playAgainBtn.addEventListener("click", resetGame);
 
       // Initialize UI

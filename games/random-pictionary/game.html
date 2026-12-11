@@ -70,6 +70,11 @@
 
   .guessers{display:flex; flex-wrap:wrap; gap:8px; justify-content:center}
   .label{font-weight:700; text-align:center; font-size:16px}
+  .howto{background:#EAF6F4; border:2px solid var(--accent2); border-radius:16px; padding:14px 16px; text-align:left; font-size:16px; line-height:1.4; width:100%}
+  .howto ol{margin:8px 0 0 20px; display:grid; gap:6px}
+  .gotit{background:#FFF1D6; border:3px solid var(--gold); border-radius:16px; padding:10px 14px; display:flex; flex-direction:column; gap:10px}
+  .gotit .label{font-size:18px}
+  .zoomnote{font-size:15px; text-align:center; color:var(--soft)}
 
   /* result + confetti */
   .burst{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:5}
@@ -103,7 +108,22 @@
       </svg>
       <h1>Random Pictionary</h1>
       <p>Take turns drawing a secret word while everyone else shouts guesses — first right guess wins a point.</p>
-      <p class="muted" style="font-size:16px">On a call: the drawer shares their screen with this page.</p>
+      <div class="label">Where are you playing?</div>
+      <div class="row pick mode" id="mode">
+        <button class="ghost sel" data-mode="room" style="width:auto">Same room</button>
+        <button class="ghost" data-mode="zoom" style="width:auto">On a video call</button>
+      </div>
+      <div class="howto" id="howto" hidden>
+        <b>Playing over Zoom</b>
+        <ol>
+          <li>One person (the <b>host</b>) opens this page and shares their screen. The host runs the buttons all game.</li>
+          <li>Whoever is drawing uses Zoom's <b>Annotate</b> to draw right on the shared white board: at the top of the shared screen, open the <b>View Options</b> or <b>•••</b> menu, choose <b>Annotate</b>, then pick <b>Draw</b>.</li>
+          <li>Don't see Annotate? The host turns it on from their sharing toolbar: <b>More</b>, then allow annotation for others.</li>
+          <li>To give the drawer their word, everyone else closes their eyes while the host shows it.</li>
+          <li>Everyone shouts guesses. The host taps the name of whoever got it first.</li>
+          <li>Between rounds, the drawer clears their drawing with the Annotate <b>Clear</b> button.</li>
+        </ol>
+      </div>
       <div class="label">How many players?</div>
       <div class="row pick" id="pick"></div>
       <button class="big" id="startBtn">Start</button>
@@ -131,9 +151,12 @@
     </div>
     <div class="scores" id="d-scores"></div>
     <div class="board" id="board"><canvas id="cv"></canvas></div>
+    <div class="zoomnote" id="zoomnote" hidden>Drawer: draw on this white board with Zoom's Annotate tool.</div>
     <div class="tools" id="tools"></div>
-    <div class="label">Who guessed it?</div>
-    <div class="guessers" id="guessers"></div>
+    <div class="gotit">
+      <div class="label">Someone said the word? Tap their name to give them the point.</div>
+      <div class="guessers" id="guessers"></div>
+    </div>
   </section>
 
   <!-- RESULT -->
@@ -170,6 +193,7 @@
   const PCOL = ["#F2784B","#4BB3A6","#F4B740","#5B7FD6","#D35FA0","#8BC34A","#9C6ADE","#E0605B"];
   const ROUNDS = 6, SECONDS = 60;
 
+  let mode = 'room';
   let players = 4, scores = [], round = 0, drawer = 0, deck = [], word = "", tLeft = 0, tick = null;
   const $ = id => document.getElementById(id);
   const show = id => { document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); $(id).classList.add('on'); };
@@ -181,6 +205,15 @@
     b.onclick=()=>{players=n; document.querySelectorAll('#pick button').forEach(x=>x.classList.remove('sel')); b.classList.add('sel');};
     $('pick').appendChild(b);
   }
+
+  // same room or video call
+  document.querySelectorAll('#mode button').forEach(b=>{
+    b.onclick=()=>{
+      mode=b.dataset.mode;
+      document.querySelectorAll('#mode button').forEach(x=>x.classList.remove('sel')); b.classList.add('sel');
+      $('howto').hidden = mode!=='zoom';
+    };
+  });
 
   function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
@@ -204,6 +237,9 @@
     round++;
     $('h-round').textContent='Round '+round+' of '+ROUNDS;
     $('h-who').innerHTML='<span style="color:'+PCOL[drawer]+'">Player '+(drawer+1)+'</span>, you draw!';
+    $('h-tip').textContent = mode==='zoom'
+      ? 'Everyone except Player '+(drawer+1)+': close your eyes! Host: show the word, then hide it once Player '+(drawer+1)+' has it.'
+      : 'Everyone else: look away for a second!';
     $('secret').innerHTML='<span class="muted" style="font-size:18px">Word hidden</span>';
     $('showBtn').style.display=''; $('goBtn').style.display='none';
     renderScores($('h-scores'));
@@ -275,6 +311,7 @@
     $('d-round').textContent='Round '+round+' of '+ROUNDS;
     renderScores($('d-scores'));
     buildTools(); color=COLORS[0]; erasing=false; size=6;
+    $('zoomnote').hidden = mode!=='zoom';
     cv.width=0; requestAnimationFrame(sizeCanvas);
     const g=$('guessers'); g.innerHTML='';
     for(let i=0;i<players;i++){
