@@ -281,6 +281,13 @@
       margin: 0 auto 4px;
     }
 
+    .photo-label {
+      margin: 0 0 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
     .photo-credit {
       margin: 0 0 6px;
       font-size: 0.72rem;
@@ -393,7 +400,7 @@
       </div>
       <h1>Starfleet Sorter</h1>
       <p class="intro-text">
-        <strong>Your job:</strong> each card shows a Star Trek character. Tap the TV series they're from. Earn <strong>5 pts</strong> on your 1st try, <strong>4 pts</strong> on your 2nd, <strong>3 pts</strong> on your 3rd, and so on. Stuck? Take a hint for <strong>&frac12; point</strong>.
+        <strong>Your job:</strong> each card shows a Star Trek character. Tap the TV series they're from. Earn <strong>5 pts</strong> on your 1st try, <strong>4 pts</strong> on your 2nd, <strong>3 pts</strong> on your 3rd, and so on, down to <strong>0</strong> if it's the last series left. The photo shows the actor who played the character. Stuck? Take a hint for <strong>&frac12; point</strong>.
       </p>
 
       <div class="setup-section">
@@ -551,7 +558,8 @@
     function drawPortrait(name) {
       const p = PHOTOS[name];
       if (p) {
-        return '<img class="photo" alt="" src="' + p.src + '">' +
+        return '<p class="photo-label">The actor who played this character</p>' +
+          '<img class="photo" alt="" src="' + p.src + '">' +
           '<p class="photo-credit">' + p.credit.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>';
       }
       return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="60" cy="60" r="58" fill="#dfe6f3"/>' +
@@ -711,7 +719,10 @@
 
       if (selectedSeries === currentCharacter.series) {
         buttonsLocked = true;
-        const pointsEarned = Math.max(1, TOTAL_SERIES_CHOICES - attemptsOnCard + 1) - (hintUsed ? 0.5 : 0);
+        // 5 points on the first try, one fewer each miss; finding it only after every other
+        // series was ruled out scores 0. A hint costs half a point, never below 0.
+        const basePoints = attemptsOnCard >= TOTAL_SERIES_CHOICES ? 0 : TOTAL_SERIES_CHOICES - attemptsOnCard + 1;
+        const pointsEarned = Math.max(0, basePoints - (hintUsed ? 0.5 : 0));
         scores[currentPlayerIndex] += pointsEarned;
         updateScoreboard();
         document.getElementById('hint-btn').disabled = true;

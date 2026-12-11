@@ -158,12 +158,84 @@ main{min-height:0;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,
 #blanket{transition:transform 1s cubic-bezier(.5,-.3,.6,1),opacity .8s}
 .awake #blanket{transform:translateY(150px);opacity:0}
 #armL,#armR{transform-box:fill-box;transform-origin:center top}
+#footL,#footR{transform-box:fill-box;transform-origin:center}
+/* Dance party: Grumbleroo does the move that is called out. One class per move on #creature. */
 .dancing #monster{animation:dance .55s ease-in-out infinite alternate}
 @keyframes dance{from{transform:rotate(-7deg) translateY(0)}to{transform:rotate(7deg) translateY(-18px)}}
 .dancing #armL{animation:flapL .3s ease-in-out infinite alternate}
 .dancing #armR{animation:flapR .3s ease-in-out infinite alternate}
 @keyframes flapL{from{transform:rotate(-10deg)}to{transform:rotate(70deg)}}
 @keyframes flapR{from{transform:rotate(10deg)}to{transform:rotate(-70deg)}}
+/* wiggle whole body */
+.dancing.m-wiggle #monster{animation:mWiggle .36s ease-in-out infinite alternate}
+@keyframes mWiggle{from{transform:skewX(-12deg) scale(1.03,.97)}to{transform:skewX(12deg) scale(.97,1.03)}}
+/* spin like a top (turns side to side, then all the way round) */
+.dancing.m-spin #monster{animation:mSpin 1.1s ease-in-out infinite}
+@keyframes mSpin{0%{transform:scaleX(1) rotate(0)}25%{transform:scaleX(-1) rotate(-8deg)}50%{transform:scaleX(1) rotate(0) translateY(-20px)}75%{transform:scaleX(-1) rotate(8deg)}100%{transform:scaleX(1) rotate(360deg)}}
+.dancing.m-spin #armL,.dancing.m-spin #armR{animation:none;transform:rotate(0)}
+.dancing.m-spin #armL{transform:rotate(80deg)} .dancing.m-spin #armR{transform:rotate(-80deg)}
+/* stomp like a dinosaur */
+.dancing.m-stomp #monster{animation:mStomp .9s ease-in infinite}
+@keyframes mStomp{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-6px,-26px) rotate(-6deg)}45%{transform:translate(0,4px) scale(1.06,.92) rotate(0)}70%{transform:translate(6px,-26px) rotate(6deg)}95%{transform:translate(0,4px) scale(1.06,.92)}}
+.dancing.m-stomp #armL,.dancing.m-stomp #armR{animation:tinyArms .45s ease-in-out infinite alternate}
+@keyframes tinyArms{from{transform:rotate(0)}to{transform:rotate(25deg) scale(.8)}}
+.dancing.m-stomp #footL{animation:footUp .9s ease-in infinite}
+.dancing.m-stomp #footR{animation:footUp .9s ease-in infinite .45s}
+@keyframes footUp{0%,100%{transform:translateY(0)}25%{transform:translate(0,14px) rotate(-12deg)}50%{transform:translateY(0)}}
+/* chicken: fast flapping and a pecking head */
+.dancing.m-chicken #monster{animation:mPeck .4s ease-in-out infinite}
+@keyframes mPeck{0%,100%{transform:translateX(0) rotate(0)}40%{transform:translateX(18px) rotate(6deg)}60%{transform:translateX(-4px) rotate(-2deg)}}
+.dancing.m-chicken #armL{animation:flapL .14s ease-in-out infinite alternate}
+.dancing.m-chicken #armR{animation:flapR .14s ease-in-out infinite alternate}
+/* shake your hips */
+.dancing.m-hips #monster{animation:mHips .3s ease-in-out infinite alternate}
+@keyframes mHips{from{transform:translateX(-16px) rotate(5deg)}to{transform:translateX(16px) rotate(-5deg)}}
+.dancing.m-hips #armL{animation:handsUpL .6s ease-in-out infinite alternate}
+.dancing.m-hips #armR{animation:handsUpR .6s ease-in-out infinite alternate}
+@keyframes handsUpL{from{transform:rotate(120deg)}to{transform:rotate(150deg)}}
+@keyframes handsUpR{from{transform:rotate(-120deg)}to{transform:rotate(-150deg)}}
+/* jump up and down */
+.dancing.m-jump #monster{animation:mJump .6s cubic-bezier(.3,0,.5,1) infinite}
+@keyframes mJump{0%,100%{transform:translateY(0) scale(1.1,.88)}15%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-70px) scale(.95,1.06)}85%{transform:translateY(0) scale(1,1)}}
+.dancing.m-jump #armL{animation:handsUpL .3s ease-in-out infinite alternate}
+.dancing.m-jump #armR{animation:handsUpR .3s ease-in-out infinite alternate}
+/* windmill arms */
+.dancing.m-windmill #monster{animation:dance .7s ease-in-out infinite alternate}
+.dancing.m-windmill #armL{animation:mill .7s linear infinite}
+.dancing.m-windmill #armR{animation:mill .7s linear infinite reverse}
+@keyframes mill{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+/* the floppy noodle */
+.dancing.m-noodle #monster{animation:mNoodle 1s ease-in-out infinite}
+@keyframes mNoodle{0%,100%{transform:skewX(0) scale(1,1)}25%{transform:skewX(-22deg) scale(1.05,.9) translateX(-10px)}50%{transform:skewX(0) scale(1.1,.78)}75%{transform:skewX(22deg) scale(1.05,.9) translateX(10px)}}
+.dancing.m-noodle #armL,.dancing.m-noodle #armR{animation:noodleArm .5s ease-in-out infinite alternate}
+@keyframes noodleArm{from{transform:rotate(-30deg) scaleY(1.2)}to{transform:rotate(40deg) scaleY(.85)}}
+/* moonwalk: slides backwards while the feet take steps */
+.dancing.m-moon #monster{animation:mMoon 2.4s linear infinite}
+@keyframes mMoon{0%{transform:translateX(50px)}50%{transform:translateX(-50px)}50.01%{transform:translateX(-50px) scaleX(-1)}100%{transform:translateX(50px) scaleX(-1)}}
+.dancing.m-moon #footL{animation:moonStep .6s ease-in-out infinite}
+.dancing.m-moon #footR{animation:moonStep .6s ease-in-out infinite .3s}
+@keyframes moonStep{0%,100%{transform:translate(0,0)}50%{transform:translate(-18px,10px) rotate(-15deg)}}
+.dancing.m-moon #armL{animation:none;transform:rotate(30deg)} .dancing.m-moon #armR{animation:none;transform:rotate(-10deg)}
+/* shake like a wet dog */
+.dancing.m-wetdog #monster{animation:mShake .09s linear infinite alternate}
+@keyframes mShake{from{transform:rotate(-9deg) translateX(-6px)}to{transform:rotate(9deg) translateX(6px)}}
+.dancing.m-wetdog #armL,.dancing.m-wetdog #armR{animation:mShake .09s linear infinite alternate-reverse}
+/* the floss: both arms swing the same way while the hips go the other way */
+.dancing.m-floss #monster{animation:mFlossHips .5s ease-in-out infinite alternate}
+@keyframes mFlossHips{from{transform:translateX(-20px) rotate(-3deg)}to{transform:translateX(20px) rotate(3deg)}}
+.dancing.m-floss #armL,.dancing.m-floss #armR{animation:mFlossArm .5s ease-in-out infinite alternate}
+@keyframes mFlossArm{from{transform:rotate(45deg)}to{transform:rotate(-45deg)}}
+/* the running man: bob, pump the arms, kick the feet back */
+.dancing.m-running #monster{animation:mRun .5s ease-in-out infinite}
+@keyframes mRun{0%,100%{transform:translateY(0)}50%{transform:translateY(-22px) rotate(-3deg)}}
+.dancing.m-running #armL{animation:pumpArm .5s ease-in-out infinite alternate}
+.dancing.m-running #armR{animation:pumpArm .5s ease-in-out infinite alternate-reverse}
+@keyframes pumpArm{from{transform:rotate(-50deg)}to{transform:rotate(50deg)}}
+.dancing.m-running #footL{animation:kickBack .5s ease-in-out infinite}
+.dancing.m-running #footR{animation:kickBack .5s ease-in-out infinite .25s}
+@keyframes kickBack{0%,100%{transform:translate(0,0)}50%{transform:translate(22px,14px) rotate(20deg)}}
+/* the move name shown under DANCE! */
+.movechip{display:inline-block;background:var(--lemon);color:var(--ink);border:4px solid var(--ink);border-radius:999px;padding:.15em .7em;box-shadow:0 5px 0 var(--ink);animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
 .wiggle #monster{animation:wiggle .7s ease-in-out}
 @keyframes wiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(-6deg) scale(1.04)}40%{transform:rotate(6deg) scale(1.06)}60%{transform:rotate(-4deg)}80%{transform:rotate(3deg)}}
 .frozen #monster{animation:none;filter:hue-rotate(165deg) saturate(.7) brightness(1.15)}
@@ -198,8 +270,8 @@ main{min-height:0;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,
         <ellipse cx="200" cy="398" rx="165" ry="14" fill="#000" opacity=".28"/>
         <g id="monster">
           <g id="bodyGroup">
-            <ellipse cx="140" cy="372" rx="44" ry="22" fill="#e8601f"/>
-            <ellipse cx="260" cy="372" rx="44" ry="22" fill="#e8601f"/>
+            <g id="footL"><ellipse cx="140" cy="372" rx="44" ry="22" fill="#e8601f"/></g>
+            <g id="footR"><ellipse cx="260" cy="372" rx="44" ry="22" fill="#e8601f"/></g>
             <g id="armL"><ellipse cx="62" cy="268" rx="26" ry="44" fill="#e8601f" transform="rotate(18 62 268)"/></g>
             <g id="armR"><ellipse cx="338" cy="268" rx="26" ry="44" fill="#e8601f" transform="rotate(-18 338 268)"/></g>
             <path d="M118 128 L96 62 L160 104Z" fill="#fff4d6" stroke="#2b1a12" stroke-width="5" stroke-linejoin="round"/>
@@ -311,7 +383,22 @@ const RAW=[
  ["all","🧝","The Late Elf","You are an elf who is VERY late for work. Hurry around the room doing elf jobs.",25,1]
 ];
 const CARDS=RAW.map((r,i)=>({id:i,who:r[0],e:r[1],t:r[2],d:r[3],s:r[4],x:!!r[5]}));
-const MOVES=["Wiggle your whole body!","Spin like a top!","Stomp like a dinosaur!","Flap your arms like a chicken!","Shake your hips!","Jump up and down!","Windmill your arms!","Do the floppy noodle!","Moonwalk backwards!","Shake like a wet dog!"];
+// Each move has a matching Grumbleroo animation (class on #creature), so he does what he calls out.
+const MOVES=[
+  {t:"Wiggle your whole body!",c:"m-wiggle"},
+  {t:"Spin like a top!",c:"m-spin"},
+  {t:"Stomp like a dinosaur!",c:"m-stomp"},
+  {t:"Flap your arms like a chicken!",c:"m-chicken"},
+  {t:"Shake your hips!",c:"m-hips"},
+  {t:"Jump up and down!",c:"m-jump"},
+  {t:"Windmill your arms!",c:"m-windmill"},
+  {t:"Do the floppy noodle!",c:"m-noodle"},
+  {t:"Moonwalk backwards!",c:"m-moon"},
+  {t:"Shake like a wet dog!",c:"m-wetdog"},
+  {t:"Do the floss!",c:"m-floss"},
+  {t:"Do the running man!",c:"m-running"}
+];
+const MOVE_CLASSES=MOVES.map(m=>m.c);
 const FREEZES=["a pizza slice","a surprised giraffe","a robot who just sneezed","a banana statue","a cat on a tiny skateboard","a very tall ice cream cone","a dinosaur taking a selfie","a sleepy flamingo","a superhero stuck in honey"];
 const RATES=[
   {v:1,e:"🙂",t:"Kinda silly",w:.6},
@@ -359,18 +446,55 @@ const sfx={
   fanfare(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i===4?.7:.16,"square",.09,i*.13))},
   freeze(){tone(1400,.6,"sawtooth",.05,0,180)}
 };
-const beat={id:null,step:0,on:false};
-const PENTA=[523.25,587.33,659.25,783.99,880];
+/* Dance-party music: a looping two-bar funk groove (kick, backbeat snare, hi-hats,
+   a filtered bass line and offbeat chord stabs), scheduled ahead on the audio clock so it stays in time. */
+const beat={id:null,step:0,on:false,next:0};
+const BPM=112, STEP=60/BPM/4;
+// at(time) versions of the synth voices
+function vOsc(f,d,type,v,t,{to=null,cut=null,q=1}={}){
+  const c=AC; const o=c.createOscillator(), g=c.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t); if(to) o.frequency.exponentialRampToValueAtTime(to,t+d);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(v,t+.005); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  if(cut){ const fl=c.createBiquadFilter(); fl.type="lowpass"; fl.Q.value=q; fl.frequency.setValueAtTime(cut*3,t); fl.frequency.exponentialRampToValueAtTime(cut,t+d*.6); o.connect(fl); fl.connect(g); }
+  else o.connect(g);
+  g.connect(c.destination); o.start(t); o.stop(t+d+.03);
+}
+function vNoise(d,v,hp,t,type="highpass"){
+  const c=AC;
+  if(!noiseBuf){ noiseBuf=c.createBuffer(1,c.sampleRate*.3,c.sampleRate); const a=noiseBuf.getChannelData(0); for(let i=0;i<a.length;i++) a[i]=Math.random()*2-1; }
+  const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
+  s.buffer=noiseBuf; f.type=type; f.frequency.value=hp;
+  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t+d+.02);
+}
+const KICK=[0,6,8,11], SNARE=[4,12], GHOST=[7,15], STAB=[2,10,13];
+// bar 1 over E minor, bar 2 over A minor. Bass: [step, frequency]
+const BASS=[
+  [[0,82.41],[3,82.41],[6,98],[8,82.41],[10,110],[11,123.47],[14,146.83]],
+  [[0,110],[3,110],[6,130.81],[8,110],[10,98],[11,82.41],[14,92.5]]
+];
+const CHORDS=[[329.63,392,493.88,587.33],[261.63,329.63,392,440]];
+function playStep(s,t){
+  const bar=Math.floor(s/16)%2, i=s%16;
+  if(KICK.includes(i)) vOsc(150,.18,"sine",.5,t,{to:42});
+  if(SNARE.includes(i)){ vNoise(.16,.2,1500,t); vOsc(220,.08,"triangle",.12,t,{to:160}); }
+  if(GHOST.includes(i)) vNoise(.05,.05,2200,t);
+  if(i%2===0) vNoise(i===14?.18:.035,i%4===2?.07:.04,8000,t);   // hats, open on 14
+  else vNoise(.02,.02,9000,t);
+  const b=BASS[bar].find(n=>n[0]===i); if(b) vOsc(b[1],.2,"sawtooth",.16,t,{cut:420,q:6});
+  if(STAB.includes(i)) CHORDS[bar].forEach(f=>vOsc(f,.11,"square",.022,t,{cut:1800,q:2}));
+  if(bar===1&&i===15) vOsc(1046.5,.12,"triangle",.05,t);          // little "ding" turnaround
+}
 function startBeat(){
-  stopBeat(); beat.on=true; beat.step=0;
+  stopBeat(); const c=ac(); if(!c) return;
+  beat.on=true; beat.step=0; beat.next=c.currentTime+.05;
   beat.id=setInterval(()=>{
-    if(!S.sound||!beat.on) return;
-    const s=beat.step++%16;
-    if(s%4===0){ tone(150,.14,"sine",.35,0,45); }
-    if(s%8===4){ noise(.12,.12,1800); }
-    if(s%2===1){ noise(.04,.05,7000); }
-    if(s%2===0&&Math.random()<.75){ tone(rand(PENTA),.13,"triangle",.07); }
-  },140);
+    if(!beat.on) return;
+    while(beat.next<AC.currentTime+.12){
+      if(S.sound) playStep(beat.step,beat.next);
+      beat.step++; beat.next+=STEP;
+    }
+  },25);
 }
 function stopBeat(){ if(beat.id){ clearInterval(beat.id); beat.id=null; } beat.on=false; }
 
@@ -429,7 +553,7 @@ function refreshToggles(){
 function renderSetup(){
   clearInterval(S.timer); stopBeat();
   S.phase="setup"; resetCreature(); setMeter(0);
-  const lens=[[8,"Quick","about 10 min"],[12,"Normal","about 15 min"],[16,"Long","about 20 min"]];
+  const lens=[[4,"Super quick","about 5 min"],[8,"Quick","about 10 min"],[12,"Normal","about 15 min"],[16,"Long","about 20 min"]];
   panel.innerHTML=`<div class="panelInner">
     <h2 class="title">Wake the<br>Grumbleroo</h2>
     <p class="lead">Grumbleroo is sleeping very, very soundly. Do silly challenges together to wake him up. Everybody wins, so nobody has to be good at anything.</p>
@@ -566,6 +690,15 @@ function startParty(){
   </div>`;
   danceRound();
 }
+// Pick a new move (never the same one twice in a row), show it, and make Grumbleroo do it.
+function setMove(){
+  const s=$("#psmall"); if(!s||S.phase!=="party") return;
+  let m; do{ m=rand(MOVES); }while(MOVES.length>1&&S.party.move===m.c);
+  S.party.move=m.c;
+  creature.classList.remove(...MOVE_CLASSES); creature.classList.add(m.c);
+  s.innerHTML=`<span class="movechip">${m.t}</span><br><small style="font-size:.6em;font-weight:600">Grumbleroo is doing it too!</small>`;
+  sfx.swap();
+}
 function pt(fn,ms){ const id=setTimeout(fn,ms); S.party.timers.push(id); return id; }
 function clearParty(){ if(S.party){ S.party.timers.forEach(clearTimeout); S.party.timers=[]; } clearInterval(S.party&&S.party.iv); stopBeat(); }
 function danceRound(){
@@ -574,17 +707,17 @@ function danceRound(){
   creature.classList.remove("frozen"); creature.classList.add("dancing");
   const big=$("#pbig"), small=$("#psmall"); if(!big) return;
   big.textContent="DANCE!"; big.classList.remove("ice");
-  small.textContent=rand(MOVES);
+  setMove();
   startBeat(); confetti(60);
   clearInterval(S.party.iv);
-  S.party.iv=setInterval(()=>{ const s=$("#psmall"); if(s) s.textContent=rand(MOVES); },3500);
+  S.party.iv=setInterval(setMove,4300);
   pt(freezeRound,11000+Math.random()*5000);
 }
 function freezeRound(){
   if(S.phase!=="party") return;
   clearInterval(S.party.iv); stopBeat();
   sfx.freeze();
-  creature.classList.remove("dancing"); creature.classList.add("frozen");
+  creature.classList.remove("dancing",...MOVE_CLASSES); creature.classList.add("frozen");
   document.body.classList.remove("party"); document.body.classList.add("freeze");
   const big=$("#pbig"), small=$("#psmall"); if(!big) return;
   big.textContent="FREEZE!"; big.classList.add("ice");
@@ -601,7 +734,7 @@ function freezeRound(){
 function renderEnd(){
   clearParty();
   S.phase="end";
-  creature.classList.remove("frozen","dancing"); document.body.classList.remove("freeze","party");
+  creature.classList.remove("frozen","dancing",...MOVE_CLASSES); document.body.classList.remove("freeze","party");
   sfx.fanfare(); confetti(180);
   panel.innerHTML=`<div class="panelInner center">
     <h2 class="shout">You did it!</h2>
