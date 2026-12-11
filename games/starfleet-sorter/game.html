@@ -252,11 +252,53 @@
       background: #f1f3f5;
       border: 3px solid var(--border);
       border-radius: 16px;
-      padding: 32px 16px;
+      padding: 14px 16px 16px;
       text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .card-question {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .portrait svg {
+      display: block;
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 6px;
+    }
+
+    .character-name {
       font-size: 1.65rem;
       font-weight: 700;
-      margin-bottom: 16px;
+      margin-bottom: 10px;
+    }
+
+    .hint-text {
+      margin: 0 0 10px;
+      padding: 10px 12px;
+      background: #fff8e1;
+      border: 2px dashed #f0c36d;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .btn-hint {
+      background: transparent;
+      color: var(--accent);
+      border: 2px solid var(--accent);
+      font-size: 0.95rem;
+      padding: 8px 14px;
+      width: auto;
+      margin: 0 auto;
+    }
+
+    .btn-hint:disabled {
+      opacity: 0.45;
     }
 
     #feedback {
@@ -335,7 +377,7 @@
       </div>
       <h1>Starfleet Sorter</h1>
       <p class="intro-text">
-        Sort each Star Trek character into their TV series. Earn <strong>5 pts</strong> on your 1st try, <strong>4 pts</strong> on your 2nd, <strong>3 pts</strong> on your 3rd, and so on!
+        <strong>Your job:</strong> each card shows a Star Trek character. Tap the TV series they're from. Earn <strong>5 pts</strong> on your 1st try, <strong>4 pts</strong> on your 2nd, <strong>3 pts</strong> on your 3rd, and so on. Stuck? Take a hint for <strong>&frac12; point</strong>.
       </p>
 
       <div class="setup-section">
@@ -387,7 +429,13 @@
 
       <div class="turn-indicator" id="turn-indicator"></div>
 
-      <div class="character-card" id="character-name"></div>
+      <div class="character-card">
+        <p class="card-question">Which Star Trek series is this character from?</p>
+        <div class="portrait" id="character-portrait" aria-hidden="true"></div>
+        <div class="character-name" id="character-name"></div>
+        <p class="hint-text" id="hint-text" hidden></p>
+        <button type="button" class="btn-hint" id="hint-btn" onclick="showHint()">Need a hint? (costs &frac12; point)</button>
+      </div>
 
       <div id="feedback"></div>
 
@@ -411,57 +459,65 @@
   </div>
 
   <script>
+    // Picture colours. Uniforms go by job (gold = command, blue = science and medical,
+    // red = engineering and operations, grey = civilians), not by series, so the
+    // picture helps a little without giving the answer away.
+    const U = { gold: '#e0b13a', blue: '#3b7dd8', red: '#c8372d', grey: '#7a7f87', plum: '#7b4b94', green: '#4f8a5b', brown: '#8a5a3c' };
+    const S = { l: '#f3d1b5', m: '#d9a77c', t: '#b9805a', d: '#8a5a3c', dd: '#6b4229', pale: '#e9e3d0', blue: '#8fb8e8', grey: '#b8b0a2', tan: '#c9a66b' };
+    const HAIR = { brown: '#5b3a24', dark: '#222222', blond: '#e2c26b', red: '#b5482a', grey: '#a8a8a8', white: '#e8e8e8', none: null };
+
+    // look: u = uniform, s = skin, h = hair, f = extra features drawn on the picture.
     const characterDatabase = [
-      { name: 'James T. Kirk', series: 'TOS' },
-      { name: 'Spock', series: 'TOS' },
-      { name: 'Leonard "Bones" McCoy', series: 'TOS' },
-      { name: 'Nyota Uhura', series: 'TOS' },
-      { name: 'Hikaru Sulu', series: 'TOS' },
-      { name: 'Montgomery "Scotty" Scott', series: 'TOS' },
-      { name: 'Pavel Chekov', series: 'TOS' },
-      { name: 'Christine Chapel', series: 'TOS' },
-      { name: 'Janice Rand', series: 'TOS' },
-      { name: 'Harry Mudd', series: 'TOS' },
-      { name: 'Jean-Luc Picard', series: 'TNG' },
-      { name: 'Data', series: 'TNG' },
-      { name: 'William Riker', series: 'TNG' },
-      { name: 'Geordi La Forge', series: 'TNG' },
-      { name: 'Beverly Crusher', series: 'TNG' },
-      { name: 'Deanna Troi', series: 'TNG' },
-      { name: 'Wesley Crusher', series: 'TNG' },
-      { name: 'Tasha Yar', series: 'TNG' },
-      { name: 'Guinan', series: 'TNG' },
-      { name: 'Katherine Pulaski', series: 'TNG' },
-      { name: 'Benjamin Sisko', series: 'DS9' },
-      { name: 'Kira Nerys', series: 'DS9' },
-      { name: 'Odo', series: 'DS9' },
-      { name: 'Quark', series: 'DS9' },
-      { name: 'Jadzia Dax', series: 'DS9' },
-      { name: 'Julian Bashir', series: 'DS9' },
-      { name: 'Jake Sisko', series: 'DS9' },
-      { name: 'Elim Garak', series: 'DS9' },
-      { name: 'Nog', series: 'DS9' },
-      { name: 'Gul Dukat', series: 'DS9' },
-      { name: 'Kathryn Janeway', series: 'VOY' },
-      { name: 'Seven of Nine', series: 'VOY' },
-      { name: 'The Doctor', series: 'VOY' },
-      { name: 'Tuvok', series: 'VOY' },
-      { name: 'Tom Paris', series: 'VOY' },
-      { name: 'Chakotay', series: 'VOY' },
-      { name: 'B\'Elanna Torres', series: 'VOY' },
-      { name: 'Harry Kim', series: 'VOY' },
-      { name: 'Neelix', series: 'VOY' },
-      { name: 'Kes', series: 'VOY' },
-      { name: 'Jonathan Archer', series: 'ENT' },
-      { name: 'T\'Pol', series: 'ENT' },
-      { name: 'Charles "Trip" Tucker', series: 'ENT' },
-      { name: 'Malcolm Reed', series: 'ENT' },
-      { name: 'Hoshi Sato', series: 'ENT' },
-      { name: 'Travis Mayweather', series: 'ENT' },
-      { name: 'Dr. Phlox', series: 'ENT' },
-      { name: 'Thy\'lek Shran', series: 'ENT' },
-      { name: 'Porthos', series: 'ENT' },
-      { name: 'Ambassador Soval', series: 'ENT' }
+      { name: 'James T. Kirk', series: 'TOS', hint: 'A starship captain famous for bold, risky decisions.', look: { u: U.gold, s: S.l, h: HAIR.brown } },
+      { name: 'Spock', series: 'TOS', hint: 'Half-human, half-Vulcan science officer who values logic above all.', look: { u: U.blue, s: S.l, h: HAIR.dark, f: ['ears', 'brows'] } },
+      { name: 'Leonard "Bones" McCoy', series: 'TOS', hint: 'Grumpy ship\'s doctor: "I\'m a doctor, not a bricklayer!"', look: { u: U.blue, s: S.l, h: HAIR.brown } },
+      { name: 'Nyota Uhura', series: 'TOS', hint: 'Communications officer who opens hailing frequencies.', look: { u: U.red, s: S.dd, h: HAIR.dark, f: ['earpiece'] } },
+      { name: 'Hikaru Sulu', series: 'TOS', hint: 'Helmsman who loves fencing and plants.', look: { u: U.gold, s: S.m, h: HAIR.dark } },
+      { name: 'Montgomery "Scotty" Scott', series: 'TOS', hint: 'Scottish chief engineer: "I\'m givin\' her all she\'s got!"', look: { u: U.red, s: S.l, h: HAIR.dark, f: ['moustache'] } },
+      { name: 'Pavel Chekov', series: 'TOS', hint: 'Young Russian navigator who says everything was invented in Russia.', look: { u: U.gold, s: S.l, h: HAIR.dark } },
+      { name: 'Christine Chapel', series: 'TOS', hint: 'Head nurse in sickbay, with a crush on the science officer.', look: { u: U.blue, s: S.l, h: HAIR.blond } },
+      { name: 'Janice Rand', series: 'TOS', hint: 'The captain\'s yeoman, famous for her tall woven hairdo.', look: { u: U.red, s: S.l, h: HAIR.blond, f: ['tallhair'] } },
+      { name: 'Harry Mudd', series: 'TOS', hint: 'A smooth-talking con man and smuggler who keeps coming back.', look: { u: U.plum, s: S.l, h: HAIR.brown, f: ['moustache'] } },
+      { name: 'Jean-Luc Picard', series: 'TNG', hint: 'A French captain who says "Make it so" and "Engage."', look: { u: U.red, s: S.l, h: HAIR.none } },
+      { name: 'Data', series: 'TNG', hint: 'An android officer who wants to become more human.', look: { u: U.gold, s: S.pale, h: HAIR.dark, f: ['goldeyes'] } },
+      { name: 'William Riker', series: 'TNG', hint: 'Bearded first officer the captain calls "Number One."', look: { u: U.red, s: S.l, h: HAIR.dark, f: ['beard'] } },
+      { name: 'Geordi La Forge', series: 'TNG', hint: 'Chief engineer who was born blind and sees through a visor.', look: { u: U.gold, s: S.d, h: HAIR.dark, f: ['visor'] } },
+      { name: 'Beverly Crusher', series: 'TNG', hint: 'Chief medical officer whose teenage son becomes an ensign.', look: { u: U.blue, s: S.l, h: HAIR.red } },
+      { name: 'Deanna Troi', series: 'TNG', hint: 'Half-Betazoid ship\'s counselor who can sense feelings.', look: { u: U.plum, s: S.m, h: HAIR.dark, f: ['curls'] } },
+      { name: 'Wesley Crusher', series: 'TNG', hint: 'A teenage genius who becomes an acting ensign.', look: { u: U.grey, s: S.l, h: HAIR.brown } },
+      { name: 'Tasha Yar', series: 'TNG', hint: 'Security chief who grew up on a lawless colony.', look: { u: U.gold, s: S.l, h: HAIR.blond } },
+      { name: 'Guinan', series: 'TNG', hint: 'A very old, very wise listener who runs the ship\'s lounge.', look: { u: U.plum, s: S.dd, h: HAIR.none, f: ['hat'] } },
+      { name: 'Katherine Pulaski', series: 'TNG', hint: 'Ship\'s doctor for one season who hated the transporter.', look: { u: U.blue, s: S.l, h: HAIR.blond } },
+      { name: 'Benjamin Sisko', series: 'DS9', hint: 'Commander of a space station next to a wormhole.', look: { u: U.red, s: S.dd, h: HAIR.none, f: ['goatee'] } },
+      { name: 'Kira Nerys', series: 'DS9', hint: 'Bajoran officer and former resistance fighter.', look: { u: U.brown, s: S.l, h: HAIR.red, f: ['noseridges', 'earring'] } },
+      { name: 'Odo', series: 'DS9', hint: 'A shapeshifter who works as the station\'s security chief.', look: { u: U.brown, s: S.tan, h: '#c9a66b', f: ['smooth'] } },
+      { name: 'Quark', series: 'DS9', hint: 'A Ferengi bartender always chasing profit.', look: { u: U.green, s: S.tan, h: HAIR.none, f: ['bigears'] } },
+      { name: 'Jadzia Dax', series: 'DS9', hint: 'Science officer who shares her body with a centuries-old symbiont.', look: { u: U.blue, s: S.l, h: HAIR.dark, f: ['spots'] } },
+      { name: 'Julian Bashir', series: 'DS9', hint: 'An eager young doctor on a space station.', look: { u: U.blue, s: S.t, h: HAIR.dark } },
+      { name: 'Jake Sisko', series: 'DS9', hint: 'The station commander\'s son, who wants to be a writer.', look: { u: U.grey, s: S.dd, h: HAIR.dark } },
+      { name: 'Elim Garak', series: 'DS9', hint: 'A "plain, simple" Cardassian tailor who used to be a spy.', look: { u: U.plum, s: S.grey, h: HAIR.dark, f: ['neckridges'] } },
+      { name: 'Nog', series: 'DS9', hint: 'The first Ferengi to join Starfleet.', look: { u: U.red, s: S.tan, h: HAIR.none, f: ['bigears'] } },
+      { name: 'Gul Dukat', series: 'DS9', hint: 'Cardassian officer who once ran the space station.', look: { u: U.grey, s: S.grey, h: HAIR.dark, f: ['neckridges'] } },
+      { name: 'Kathryn Janeway', series: 'VOY', hint: 'A coffee-loving captain whose ship is stranded far from home.', look: { u: U.red, s: S.l, h: HAIR.brown, f: ['bun'] } },
+      { name: 'Seven of Nine', series: 'VOY', hint: 'A former Borg drone learning to be human again.', look: { u: U.blue, s: S.l, h: HAIR.blond, f: ['eyepiece'] } },
+      { name: 'The Doctor', series: 'VOY', hint: 'A hologram who serves as the ship\'s medical officer.', look: { u: U.blue, s: S.l, h: HAIR.brown, f: ['glow'] } },
+      { name: 'Tuvok', series: 'VOY', hint: 'Vulcan security chief and the captain\'s old friend.', look: { u: U.gold, s: S.dd, h: HAIR.dark, f: ['ears', 'brows'] } },
+      { name: 'Tom Paris', series: 'VOY', hint: 'A pilot who got a second chance after prison.', look: { u: U.red, s: S.l, h: HAIR.blond } },
+      { name: 'Chakotay', series: 'VOY', hint: 'First officer and former rebel leader with a tattoo on his forehead.', look: { u: U.red, s: S.t, h: HAIR.dark, f: ['tattoo'] } },
+      { name: 'B\'Elanna Torres', series: 'VOY', hint: 'Half-Klingon chief engineer with a fiery temper.', look: { u: U.gold, s: S.t, h: HAIR.dark, f: ['ridges'] } },
+      { name: 'Harry Kim', series: 'VOY', hint: 'A young ensign who plays the clarinet.', look: { u: U.gold, s: S.m, h: HAIR.dark } },
+      { name: 'Neelix', series: 'VOY', hint: 'Talaxian cook and the ship\'s cheerful morale officer.', look: { u: U.plum, s: S.tan, h: HAIR.red, f: ['spots', 'whiskers'] } },
+      { name: 'Kes', series: 'VOY', hint: 'An Ocampa whose people live only about nine years.', look: { u: U.green, s: S.l, h: HAIR.blond, f: ['ears'] } },
+      { name: 'Jonathan Archer', series: 'ENT', hint: 'Captain of Earth\'s first warp 5 starship, who brings his beagle along.', look: { u: U.gold, s: S.l, h: HAIR.brown } },
+      { name: 'T\'Pol', series: 'ENT', hint: 'A Vulcan science officer assigned to a mostly human crew.', look: { u: U.blue, s: S.l, h: HAIR.dark, f: ['ears', 'brows'] } },
+      { name: 'Charles "Trip" Tucker', series: 'ENT', hint: 'Chief engineer from Florida with a Southern drawl.', look: { u: U.red, s: S.l, h: HAIR.blond } },
+      { name: 'Malcolm Reed', series: 'ENT', hint: 'A British armory officer who loves his weapons.', look: { u: U.red, s: S.l, h: HAIR.brown } },
+      { name: 'Hoshi Sato', series: 'ENT', hint: 'A linguist who learns alien languages fast.', look: { u: U.red, s: S.m, h: HAIR.dark } },
+      { name: 'Travis Mayweather', series: 'ENT', hint: 'A helmsman who grew up on a cargo ship.', look: { u: U.gold, s: S.dd, h: HAIR.dark } },
+      { name: 'Dr. Phlox', series: 'ENT', hint: 'A Denobulan doctor with an enormous smile.', look: { u: U.blue, s: S.l, h: HAIR.dark, f: ['ridges', 'bigsmile'] } },
+      { name: 'Thy\'lek Shran', series: 'ENT', hint: 'A blue-skinned Andorian commander with antennae.', look: { u: U.grey, s: S.blue, h: HAIR.white, f: ['antennae'] } },
+      { name: 'Porthos', series: 'ENT', hint: 'The captain\'s pet beagle, who loves cheese.', look: { dog: true } },
+      { name: 'Ambassador Soval', series: 'ENT', hint: 'Vulcan ambassador to Earth who doubts humans are ready for space.', look: { u: U.plum, s: S.l, h: HAIR.grey, f: ['ears', 'brows'] } }
     ];
 
     const TOTAL_SERIES_CHOICES = 5;
@@ -476,6 +532,88 @@
     let gameDeck = [];
     let attemptsOnCard = 0;
     let buttonsLocked = false;
+    let hintUsed = false;
+
+    // Draws a simple cartoon bust (not anyone's real face) from a character's "look".
+    function drawPortrait(look) {
+      const parts = ['<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">',
+        '<circle cx="60" cy="60" r="58" fill="#dfe6f3"/>'];
+      if (look.dog) {
+        parts.push(
+          '<ellipse cx="60" cy="72" rx="30" ry="26" fill="#f4efe6"/>',
+          '<ellipse cx="60" cy="54" rx="26" ry="24" fill="#c98b4b"/>',
+          '<ellipse cx="60" cy="66" rx="14" ry="11" fill="#f4efe6"/>',
+          '<path d="M34 42 Q22 56 30 80 Q40 74 40 52 Z" fill="#6b4229"/>',
+          '<path d="M86 42 Q98 56 90 80 Q80 74 80 52 Z" fill="#6b4229"/>',
+          '<circle cx="50" cy="52" r="3.5" fill="#222"/><circle cx="70" cy="52" r="3.5" fill="#222"/>',
+          '<ellipse cx="60" cy="63" rx="5" ry="3.5" fill="#222"/>',
+          '<path d="M54 70 Q60 75 66 70" stroke="#222" stroke-width="2" fill="none"/>');
+        parts.push('</svg>');
+        return parts.join('');
+      }
+      const f = look.f || [];
+      const has = function (k) { return f.indexOf(k) !== -1; };
+      // Shoulders and uniform.
+      parts.push('<path d="M18 120 Q20 86 60 84 Q100 86 102 120 Z" fill="' + look.u + '"/>',
+        '<path d="M50 85 L60 96 L70 85" stroke="#1f2937" stroke-width="2" fill="none"/>');
+      if (has('neckridges')) parts.push('<path d="M44 78 L38 92 M76 78 L82 92" stroke="#6b6458" stroke-width="5" stroke-linecap="round"/>');
+      parts.push('<rect x="52" y="72" width="16" height="14" fill="' + look.s + '"/>');
+      // Hair behind the head.
+      if (look.h && (has('curls') || has('bun'))) parts.push('<circle cx="60" cy="46" r="27" fill="' + look.h + '"/>');
+      if (look.h && has('bun')) parts.push('<circle cx="60" cy="20" r="10" fill="' + look.h + '"/>');
+      if (look.h && has('tallhair')) parts.push('<ellipse cx="60" cy="22" rx="18" ry="16" fill="' + look.h + '"/>');
+      // Ears.
+      if (has('bigears')) parts.push('<ellipse cx="34" cy="54" rx="14" ry="18" fill="' + look.s + '" stroke="#8a6a3c" stroke-width="1.5"/>',
+        '<ellipse cx="86" cy="54" rx="14" ry="18" fill="' + look.s + '" stroke="#8a6a3c" stroke-width="1.5"/>');
+      else if (has('ears')) parts.push('<path d="M40 56 L33 36 L44 48 Z" fill="' + look.s + '"/>', '<path d="M80 56 L87 36 L76 48 Z" fill="' + look.s + '"/>');
+      else parts.push('<circle cx="39" cy="56" r="5" fill="' + look.s + '"/>', '<circle cx="81" cy="56" r="5" fill="' + look.s + '"/>');
+      if (has('earring')) parts.push('<path d="M80 60 L78 72" stroke="#d4a017" stroke-width="2"/><circle cx="78" cy="73" r="2.5" fill="#d4a017"/>');
+      if (has('earpiece')) parts.push('<rect x="80" y="52" width="6" height="10" rx="2" fill="#555"/>');
+      // Head.
+      parts.push('<ellipse cx="60" cy="54" rx="21" ry="24" fill="' + look.s + '"' + (has('glow') ? ' stroke="#7fd3ff" stroke-width="3"' : '') + '/>');
+      // Hair on top.
+      if (look.h && !has('curls')) parts.push('<path d="M39 50 Q40 26 60 28 Q80 26 81 50 Q74 38 60 38 Q46 38 39 50 Z" fill="' + look.h + '"/>');
+      if (look.h && has('curls')) parts.push('<path d="M39 48 Q42 28 60 29 Q78 28 81 48 Q72 36 60 37 Q48 36 39 48 Z" fill="' + look.h + '"/>');
+      if (has('hat')) parts.push('<path d="M34 40 Q60 2 86 40 Z" fill="' + look.u + '"/><rect x="34" y="37" width="52" height="6" rx="3" fill="#3b2a4a"/>');
+      if (has('antennae')) parts.push('<path d="M50 32 Q44 14 40 8 M70 32 Q76 14 80 8" stroke="' + look.s + '" stroke-width="4" fill="none" stroke-linecap="round"/>',
+        '<circle cx="40" cy="8" r="4" fill="' + look.s + '"/><circle cx="80" cy="8" r="4" fill="' + look.s + '"/>');
+      // Face details.
+      if (has('ridges')) parts.push('<path d="M50 34 Q60 30 70 34 M48 39 Q60 35 72 39" stroke="#7a4e30" stroke-width="2" fill="none"/>');
+      if (has('tattoo')) parts.push('<path d="M66 40 l3 -4 l3 4 l-3 4 Z" fill="#2c3e50"/>');
+      if (has('spots')) parts.push('<circle cx="42" cy="58" r="1.8" fill="#7a5a44"/><circle cx="41" cy="64" r="1.8" fill="#7a5a44"/><circle cx="43" cy="70" r="1.8" fill="#7a5a44"/>',
+        '<circle cx="78" cy="58" r="1.8" fill="#7a5a44"/><circle cx="79" cy="64" r="1.8" fill="#7a5a44"/><circle cx="77" cy="70" r="1.8" fill="#7a5a44"/>');
+      if (has('brows')) parts.push('<path d="M45 47 L55 44 M65 44 L75 47" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>');
+      if (has('visor')) parts.push('<rect x="40" y="48" width="40" height="9" rx="4" fill="#c0c7cf" stroke="#4b5563" stroke-width="1.5"/>',
+        '<path d="M43 52.5 H77" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2 2"/>');
+      else if (!has('smooth')) {
+        const eye = has('goldeyes') ? '#d4a017' : '#222';
+        parts.push('<circle cx="52" cy="53" r="3" fill="' + eye + '"/><circle cx="68" cy="53" r="3" fill="' + eye + '"/>');
+      } else {
+        parts.push('<path d="M49 53 H55 M65 53 H71" stroke="#5b4a32" stroke-width="2.5" stroke-linecap="round"/>');
+      }
+      if (has('eyepiece')) parts.push('<path d="M70 47 Q80 50 78 58 L70 56 Z" fill="#9ca3af" stroke="#4b5563" stroke-width="1"/>');
+      if (has('noseridges')) parts.push('<path d="M58 57 H62 M57.5 60 H62.5 M58 63 H62" stroke="#a8724f" stroke-width="1.5"/>');
+      else parts.push('<path d="M60 56 Q58 62 61 63" stroke="#00000044" stroke-width="1.5" fill="none"/>');
+      if (has('moustache')) parts.push('<path d="M50 67 Q60 62 70 67 Q60 66 50 67 Z" fill="' + (look.h || '#333') + '"/>');
+      if (has('whiskers')) parts.push('<path d="M47 66 Q60 74 73 66 Q60 70 47 66 Z" fill="' + (look.h || '#333') + '"/>');
+      if (has('beard')) parts.push('<path d="M40 58 Q42 80 60 80 Q78 80 80 58 Q74 74 60 74 Q46 74 40 58 Z" fill="' + look.h + '"/>');
+      if (has('goatee')) parts.push('<path d="M54 71 Q60 80 66 71 Q60 74 54 71 Z" fill="#222"/>');
+      if (has('bigsmile')) parts.push('<path d="M44 64 Q60 84 76 64 Q60 72 44 64 Z" fill="#ffffff" stroke="#7a3b2e" stroke-width="2"/>');
+      else parts.push('<path d="M53 68 Q60 73 67 68" stroke="#7a3b2e" stroke-width="2" fill="none" stroke-linecap="round"/>');
+      parts.push('</svg>');
+      return parts.join('');
+    }
+
+    function showHint() {
+      if (buttonsLocked || hintUsed) return;
+      hintUsed = true;
+      const hintText = document.getElementById('hint-text');
+      hintText.textContent = 'Hint: ' + gameDeck[currentTurnIndex].hint;
+      hintText.hidden = false;
+      const hintBtn = document.getElementById('hint-btn');
+      hintBtn.disabled = true;
+      hintBtn.textContent = 'Hint used (−½ point)';
+    }
 
     function showScreen(screenId) {
       document.querySelectorAll('.screen').forEach(function (s) {
@@ -590,6 +728,14 @@
       }
 
       document.getElementById('character-name').textContent = gameDeck[currentTurnIndex].name;
+      document.getElementById('character-portrait').innerHTML = drawPortrait(gameDeck[currentTurnIndex].look);
+      hintUsed = false;
+      const hintText = document.getElementById('hint-text');
+      hintText.hidden = true;
+      hintText.textContent = '';
+      const hintBtn = document.getElementById('hint-btn');
+      hintBtn.disabled = false;
+      hintBtn.innerHTML = 'Need a hint? (costs &frac12; point)';
       const feedbackDiv = document.getElementById('feedback');
       feedbackDiv.className = '';
       feedbackDiv.textContent = '';
@@ -610,12 +756,13 @@
 
       if (selectedSeries === currentCharacter.series) {
         buttonsLocked = true;
-        const pointsEarned = Math.max(1, TOTAL_SERIES_CHOICES - attemptsOnCard + 1);
+        const pointsEarned = Math.max(1, TOTAL_SERIES_CHOICES - attemptsOnCard + 1) - (hintUsed ? 0.5 : 0);
         scores[currentPlayerIndex] += pointsEarned;
         updateScoreboard();
+        document.getElementById('hint-btn').disabled = true;
 
         const pointLabel = pointsEarned === 1 ? 'pt' : 'pts';
-        feedbackDiv.textContent = 'Correct! +' + pointsEarned + ' ' + pointLabel;
+        feedbackDiv.textContent = 'Correct! It\'s ' + seriesName(currentCharacter.series) + '. +' + pointsEarned + ' ' + pointLabel + (hintUsed ? ' (hint used)' : '');
         feedbackDiv.className = 'correct-text';
 
         setTimeout(function () {
@@ -623,9 +770,13 @@
           loadTurn();
         }, 1100);
       } else {
-        feedbackDiv.textContent = 'Not quite, try again!';
+        feedbackDiv.textContent = 'Not that series. Try another one!';
         feedbackDiv.className = 'wrong-text';
       }
+    }
+
+    function seriesName(code) {
+      return { TOS: 'The Original Series', TNG: 'The Next Generation', DS9: 'Deep Space Nine', VOY: 'Voyager', ENT: 'Enterprise' }[code];
     }
 
     function updateScoreboard() {
