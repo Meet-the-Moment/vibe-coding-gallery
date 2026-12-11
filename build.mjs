@@ -16,7 +16,7 @@ const DEFAULT_LOOK = 'arcade';
 const SHOW_PICKER = false;
 
 const LOOKS = {
-  arcade: { name: 'Vibe Coding Arcade', kicker: 'Insert coin. (It is free.)' },
+  arcade: { name: 'Vibe Coding Arcade', kicker: 'Insert coin. (Just don\'t put it in your USB port!)' },
   gallery: { name: 'MTM Together Game Gallery', kicker: 'Made by our community, for yours' },
   party: { name: 'Party Games: Community Edition', kicker: 'The party gets bigger every time someone builds' },
 };
