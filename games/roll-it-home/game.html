@@ -575,6 +575,27 @@
         return audioCtx;
     }
 
+    // Every sound goes through a compressor with makeup gain, so short sounds come out
+    // loud enough to hear on laptop and phone speakers, or in a noisy room
+    const audioBus = new WeakMap();
+    function outputFor(ctx) {
+        if (!audioBus.has(ctx)) {
+            const comp = ctx.createDynamicsCompressor();
+            comp.threshold.value = -36; comp.knee.value = 6; comp.ratio.value = 12;
+            comp.attack.value = 0.002; comp.release.value = 0.15;
+            const makeup = ctx.createGain();
+            makeup.gain.value = 5;
+            // Soft limiter: rounds off peaks so the boost never crackles
+            const limiter = ctx.createWaveShaper();
+            const curve = new Float32Array(1024);
+            for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 511.5 - 1) * 1.5) / Math.tanh(1.5) * 0.9;
+            limiter.curve = curve;
+            comp.connect(makeup).connect(limiter).connect(ctx.destination);
+            audioBus.set(ctx, comp);
+        }
+        return audioBus.get(ctx);
+    }
+
     function playMeow() {
         const ctx = getAudio(); if (!ctx) return;
         const t = ctx.currentTime;
@@ -594,7 +615,7 @@
         gain.gain.exponentialRampToValueAtTime(1.4, t + 0.04);
         gain.gain.setValueAtTime(1.4, t + 0.3);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-        osc.connect(mouth).connect(gain).connect(ctx.destination);
+        osc.connect(mouth).connect(gain).connect(outputFor(ctx));
         osc.start(t); osc.stop(t + 0.52);
     }
 
@@ -603,14 +624,14 @@
         const ctx = getAudio(); if (!ctx) return;
         const t = ctx.currentTime;
         const osc = ctx.createOscillator();
-        osc.type = 'sine';
+        osc.type = 'triangle';
         osc.frequency.setValueAtTime(320, t);
         osc.frequency.exponentialRampToValueAtTime(110, t + 0.12);
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.0001, t);
         gain.gain.exponentialRampToValueAtTime(0.9, t + 0.005);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
-        osc.connect(gain).connect(ctx.destination);
+        osc.connect(gain).connect(outputFor(ctx));
         osc.start(t); osc.stop(t + 0.16);
     }
 
@@ -629,9 +650,9 @@
             mouth.frequency.setValueAtTime(1800, t);
             const gain = ctx.createGain();
             gain.gain.setValueAtTime(0.0001, t);
-            gain.gain.exponentialRampToValueAtTime(0.8, t + 0.01);
+            gain.gain.exponentialRampToValueAtTime(1.4, t + 0.01);
             gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-            osc.connect(mouth).connect(gain).connect(ctx.destination);
+            osc.connect(mouth).connect(gain).connect(outputFor(ctx));
             osc.start(t); osc.stop(t + 0.13);
         });
     }
@@ -666,7 +687,7 @@
         breath.gain.linearRampToValueAtTime(0.35, t + 0.7);
         breath.gain.linearRampToValueAtTime(0.9, t + 1.0);
         breath.gain.linearRampToValueAtTime(0.0001, t + duration);
-        noise.connect(low).connect(pulse).connect(breath).connect(ctx.destination);
+        noise.connect(low).connect(pulse).connect(breath).connect(outputFor(ctx));
         noise.start(t); lfo.start(t);
         noise.stop(t + duration); lfo.stop(t + duration);
     }
