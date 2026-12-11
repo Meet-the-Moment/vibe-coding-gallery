@@ -617,22 +617,27 @@
     // Every sound goes through a compressor with makeup gain, so short sounds come out
     // loud enough to hear on laptop and phone speakers, or in a noisy room
     const audioBus = new WeakMap();
-    function outputFor(ctx) {
-        if (!audioBus.has(ctx)) {
+    // The meow, bumps and barks use the extra-loud bus; the purr uses the regular one.
+    function outputFor(ctx, extraLoud = false) {
+        if (!audioBus.has(ctx)) audioBus.set(ctx, {});
+        const buses = audioBus.get(ctx);
+        const name = extraLoud ? 'loud' : 'regular';
+        if (!buses[name]) {
             const comp = ctx.createDynamicsCompressor();
             comp.threshold.value = -36; comp.knee.value = 6; comp.ratio.value = 12;
             comp.attack.value = 0.002; comp.release.value = 0.15;
             const makeup = ctx.createGain();
-            makeup.gain.value = 5;
+            makeup.gain.value = extraLoud ? 10 : 5;
             // Soft limiter: rounds off peaks so the boost never crackles
+            const drive = extraLoud ? 2.5 : 1.5, ceiling = extraLoud ? 0.98 : 0.9;
             const limiter = ctx.createWaveShaper();
             const curve = new Float32Array(1024);
-            for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 511.5 - 1) * 1.5) / Math.tanh(1.5) * 0.9;
+            for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 511.5 - 1) * drive) / Math.tanh(drive) * ceiling;
             limiter.curve = curve;
             comp.connect(makeup).connect(limiter).connect(ctx.destination);
-            audioBus.set(ctx, comp);
+            buses[name] = comp;
         }
-        return audioBus.get(ctx);
+        return buses[name];
     }
 
     function playMeow() {
@@ -645,17 +650,17 @@
         osc.frequency.exponentialRampToValueAtTime(420, t + 0.45);
         // The filter sweep is the mouth opening and closing: "mee-ow"
         const mouth = ctx.createBiquadFilter();
-        mouth.type = 'bandpass'; mouth.Q.value = 2;
+        mouth.type = 'bandpass'; mouth.Q.value = 1.2;
         mouth.frequency.setValueAtTime(900, t);
         mouth.frequency.linearRampToValueAtTime(1800, t + 0.15);
-        mouth.frequency.linearRampToValueAtTime(900, t + 0.45);
+        mouth.frequency.linearRampToValueAtTime(900, t + 0.55);
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.0001, t);
         gain.gain.exponentialRampToValueAtTime(1.4, t + 0.04);
-        gain.gain.setValueAtTime(1.4, t + 0.3);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-        osc.connect(mouth).connect(gain).connect(outputFor(ctx));
-        osc.start(t); osc.stop(t + 0.52);
+        gain.gain.setValueAtTime(1.4, t + 0.42);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+        osc.connect(mouth).connect(gain).connect(outputFor(ctx, true));
+        osc.start(t); osc.stop(t + 0.64);
     }
 
     // A soft thud for bumping into furniture or the edge of the board
@@ -669,15 +674,27 @@
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.0001, t);
         gain.gain.exponentialRampToValueAtTime(0.9, t + 0.005);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
-        osc.connect(gain).connect(outputFor(ctx));
-        osc.start(t); osc.stop(t + 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        osc.connect(gain).connect(outputFor(ctx, true));
+        osc.start(t); osc.stop(t + 0.23);
+        // A short bright knock on top, so the bump carries on small speakers
+        const knockBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.05), ctx.sampleRate);
+        const kd = knockBuf.getChannelData(0);
+        for (let i = 0; i < kd.length; i++) kd[i] = (Math.random() * 2 - 1) * (1 - i / kd.length);
+        const knock = ctx.createBufferSource();
+        knock.buffer = knockBuf;
+        const knockTone = ctx.createBiquadFilter();
+        knockTone.type = 'bandpass'; knockTone.frequency.value = 1400; knockTone.Q.value = 1;
+        const knockGain = ctx.createGain();
+        knockGain.gain.value = 0.7;
+        knock.connect(knockTone).connect(knockGain).connect(outputFor(ctx, true));
+        knock.start(t);
     }
 
     // A light chihuahua bark: two quick, high yips
     function playBark() {
         const ctx = getAudio(); if (!ctx) return;
-        [0, 0.16].forEach(offset => {
+        [0, 0.2].forEach(offset => {
             const t = ctx.currentTime + offset;
             const osc = ctx.createOscillator();
             osc.type = 'sawtooth';
@@ -685,14 +702,14 @@
             osc.frequency.exponentialRampToValueAtTime(1500, t + 0.03);
             osc.frequency.exponentialRampToValueAtTime(750, t + 0.11);
             const mouth = ctx.createBiquadFilter();
-            mouth.type = 'bandpass'; mouth.Q.value = 1.5;
+            mouth.type = 'bandpass'; mouth.Q.value = 1;
             mouth.frequency.setValueAtTime(1800, t);
             const gain = ctx.createGain();
             gain.gain.setValueAtTime(0.0001, t);
             gain.gain.exponentialRampToValueAtTime(1.4, t + 0.01);
-            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-            osc.connect(mouth).connect(gain).connect(outputFor(ctx));
-            osc.start(t); osc.stop(t + 0.13);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+            osc.connect(mouth).connect(gain).connect(outputFor(ctx, true));
+            osc.start(t); osc.stop(t + 0.17);
         });
     }
 
@@ -1164,7 +1181,7 @@
     function handleWin() {
         kittenEl.classList.add('anim-pounce');
         playMeow();
-        setTimeout(playPurr, 450); // Purr once the meow is done
+        setTimeout(playPurr, 550); // Purr once the meow is done
         for(let i=0; i<3; i++) {
             setTimeout(() => {
                 let heart = document.createElement('div'); heart.className = 'heart';
