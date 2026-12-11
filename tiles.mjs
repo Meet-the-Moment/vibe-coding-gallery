@@ -20,6 +20,8 @@ const COLOURS = {
   'imagine-if': { a: '#ff7ac6', edge: '#2a1450', lamp: '#fff3b0' },
   'moms-house-of-chaos': { a: '#ff6f61', edge: '#0c4a4f', lamp: '#ffd23f' },
   'random-pictionary': { a: '#f2784b', edge: '#3b2f2a', lamp: '#f4b740' },
+  'starfleet-sorter': { a: '#e0a83a', edge: '#14213d', lamp: '#ffd166' },
+  'help-desk-legends': { a: '#f07a3a', edge: '#2f4858', lamp: '#8ee07a' },
 };
 
 const star = (x, y, r, fill) => {
