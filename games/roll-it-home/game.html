@@ -313,14 +313,24 @@
 
         .hidden-svg { display: none; }
 
+        @keyframes popIn { 0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        .anim-pop .svg-container { animation: popIn 0.4s ease-out; }
+
         /* --- 3D chess-style view --- */
         #board-wrapper { perspective: 1100px; }
         #app.view-3d #board-container {
             transform: rotateX(32deg);
             transform-style: preserve-3d;
             overflow: visible;
-            box-shadow: 0 14px 0 #b8925e, 0 26px 30px rgba(0,0,0,0.18);
+            border-radius: 26px;
+            /* Stacked shades make the edge read as a rounded lip, lit from above */
+            box-shadow:
+                inset 0 0 0 3px rgba(255,255,255,0.45),
+                0 3px 0 #e6cfa4, 0 6px 0 #d4b483, 0 9px 0 #c29c69,
+                0 12px 0 #ae8654, 0 14px 1px #977142,
+                0 28px 30px rgba(0,0,0,0.18);
         }
+        #app.view-3d #grid-bg { border-radius: 26px; overflow: hidden; }
         #app.view-3d .grid-cell.dark { background-color: #e2cda7; }
         #app.view-3d .grid-cell.dark.patrol-track { background-color: #d3c3a8; }
         #app.view-3d #trail-layer { transform: translateZ(1px); }
@@ -453,38 +463,49 @@
         return bounced;
     }
 
+    // The pop-up chair or plant appears once enough rolls have been made, as long as
+    // the ball is not sitting on its square (then it waits for the ball to leave)
+    function popupAppears(popup, rollsThisTry, ballX, ballY) {
+        return !!popup && rollsThisTry >= popup.after && !(popup.x === ballX && popup.y === ballY);
+    }
+
     // Exact solver: plays the real rules, including where every vacuum is at each moment.
     // A state is the ball's cell plus each vacuum's step. Waiting is free; each roll is one move.
+    // It also tracks whether the pop-up chair or plant has appeared yet.
     // Returns the fewest rolls that reach the kitten, or -1 if it takes more than maxMoves.
     function solveBoard(board, maxMoves) {
-        const {size, obstacles, kx, ky} = board;
+        const {size, obstacles, kx, ky, popup} = board;
+        const withPopup = popup ? obstacles.concat([popup]) : obstacles;
         const copy = ps => ps.map(p => ({id: p.id, path: p.path, currIdx: p.currIdx, dir: p.dir}));
-        const keyOf = (x, y, ps) => `${x},${y}|${ps.map(p => p.currIdx + ':' + p.dir).join(',')}`;
+        const keyOf = (s, ps) => `${s.x},${s.y},${s.up ? 1 : 0}|${ps.map(p => p.currIdx + ':' + p.dir).join(',')}`;
         const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
         const seen = new Set();
-        let layer = [{x: board.bx, y: board.by, ps: copy(board.patrollers)}];
+        let layer = [{x: board.bx, y: board.by, up: false, ps: copy(board.patrollers)}];
 
         for (let moves = 0; moves < maxMoves && layer.length > 0; moves++) {
             // Every state reachable from this layer by waiting costs the same number of moves
             const states = [];
             layer.forEach(s => {
-                const k = keyOf(s.x, s.y, s.ps);
+                const k = keyOf(s, s.ps);
                 if (!seen.has(k)) { seen.add(k); states.push(s); }
             });
             for (let i = 0; i < states.length; i++) {
                 const s = states[i];
                 const ps = copy(s.ps);
                 stepPatrollers(ps, s.x, s.y);
-                const k = keyOf(s.x, s.y, ps);
-                if (!seen.has(k)) { seen.add(k); states.push({x: s.x, y: s.y, ps}); }
+                const k = keyOf(s, ps);
+                if (!seen.has(k)) { seen.add(k); states.push({x: s.x, y: s.y, up: s.up, ps}); }
             }
 
             const next = [];
             for (const s of states) {
                 for (const [dx, dy] of dirs) {
-                    const sim = simulateRollGameplay(size, obstacles, s.ps, s.x, s.y, dx, dy, kx, ky);
+                    const sim = simulateRollGameplay(size, s.up ? withPopup : obstacles, s.ps, s.x, s.y, dx, dy, kx, ky);
                     if (sim.hitKitten) return moves + 1;
-                    if (sim.x !== s.x || sim.y !== s.y) next.push({x: sim.x, y: sim.y, ps: s.ps});
+                    if (sim.x !== s.x || sim.y !== s.y) {
+                        const up = s.up || popupAppears(popup, moves + 1, sim.x, sim.y);
+                        next.push({x: sim.x, y: sim.y, up, ps: s.ps});
+                    }
                 }
             }
             layer = next;
@@ -494,11 +515,12 @@
 
     function generateBoard(round, boardIndex) {
         let size = round === 1 ? 7 : (round === 2 ? 9 : 11);
-        let parMin = round === 1 ? 2 : (round === 2 ? 3 : 4);
-        let parMax = round === 1 ? 3 : (round === 2 ? 5 : 7);
+        let parMin = round === 1 ? 3 : (round === 2 ? 4 : 5);
+        let parMax = round === 1 ? 4 : (round === 2 ? 6 : 8);
         
         let targetObsCount = Math.floor(size * size * 0.35); // 35% obstacle density
-        let targetPatrollers = round === 1 ? 2 : (round === 2 ? 3 : 4);
+        let targetPatrollers = round === 1 ? 3 : (round === 2 ? 4 : 5);
+        let trackLengths = round === 1 ? [2, 3] : [2, 3, 3, 4];
 
         // Keeps drawing boards until one is proven solvable. After many misses it accepts any
         // solvable board of 2+ moves, so the player never gets one that cannot be finished.
@@ -519,13 +541,13 @@
             // 1. Generate Vacuums (Patrollers) - retry until targetPatrollers are placed
             let pIdCounter = 0;
             let pTries = 0;
-            while(patrollers.length < targetPatrollers && pTries < 40) {
+            while(patrollers.length < targetPatrollers && pTries < 60) {
                 pTries++;
                 let px = Math.floor(Math.random()*size), py = Math.floor(Math.random()*size);
                 if(grid[py][px]) continue;
 
                 let isHoriz = Math.random() < 0.5;
-                let pathLength = Math.random() < 0.5 ? 2 : 3;
+                let pathLength = trackLengths[Math.floor(Math.random() * trackLengths.length)];
                 let path = [];
                 let valid = true;
 
@@ -556,11 +578,28 @@
                 }
             }
 
-            let board = {size, bx, by, kx, ky, obstacles, patrollers, kitten: kittens[boardIndex]};
-            let par = solveBoard(board, relaxed ? 40 : parMax);
-            if ((par >= parMin && par <= parMax) || (relaxed && par >= 2)) {
-                board.par = par;
-                return board;
+            let board = {size, bx, by, kx, ky, obstacles, patrollers, popup: null, kitten: kittens[boardIndex]};
+            const maxMoves = relaxed ? 40 : parMax;
+            const fits = par => (par >= parMin && par <= parMax) || (relaxed && par >= 2);
+
+            if (round === 1) {
+                let par = solveBoard(board, maxMoves);
+                if (fits(par)) { board.par = par; return board; }
+                continue;
+            }
+
+            // 3. Rounds 2 and 3: a chair or plant pops up after the second roll. Try a few
+            //    squares, favouring the kitten's row and column, and keep one that makes
+            //    the board take more moves than it would without it.
+            const before = solveBoard(board, maxMoves);
+            const free = [];
+            for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!grid[y][x]) free.push({x, y});
+            free.sort(() => Math.random() - 0.5);
+            const candidates = free.filter(c => c.x === kx || c.y === ky).concat(free.filter(c => c.x !== kx && c.y !== ky)).slice(0, 6);
+            for (const c of candidates) {
+                board.popup = {x: c.x, y: c.y, type: Math.random() < 0.5 ? 1 : 2, after: 2};
+                let par = solveBoard(board, maxMoves);
+                if (fits(par) && (relaxed || before === -1 || par > before)) { board.par = par; return board; }
             }
         }
     }
@@ -697,6 +736,8 @@
         boardIndex: 0, 
         score: 0,
         moves: 0,
+        rollsThisTry: 0,
+        popupShown: false,
         board: null,
         ball: { x: 0, y: 0 },
         isRolling: false,
@@ -704,6 +745,7 @@
     };
     
     let patrolTimer = null;
+    let nextBoard = null; // Built during the win celebration so the next board appears without a pause
 
     const getRoundInfo = (idx) => {
         if(idx < 3) return { round: 1, current: idx + 1, total: 3 };
@@ -743,7 +785,7 @@
     }
 
     function startGame() {
-        state.boardIndex = 0; state.score = 0;
+        state.boardIndex = 0; state.score = 0; nextBoard = null;
         getAudio(); // Browsers only allow sound after a tap or key press, so unlock it here
         if (document.activeElement) document.activeElement.blur();
         showScreen('game');
@@ -759,8 +801,10 @@
 
         stopPatrols();
         const ri = getRoundInfo(state.boardIndex);
-        state.board = generateBoard(ri.round, state.boardIndex);
+        state.board = nextBoard || generateBoard(ri.round, state.boardIndex);
+        nextBoard = null;
         state.moves = 0;
+        state.rollsThisTry = 0; state.popupShown = false;
         state.ball.x = state.board.bx; state.ball.y = state.board.by;
         state.isRolling = false;
         state.trailNodes = [{ cx: (state.ball.x + 0.5) * (100 / state.board.size), cy: (state.ball.y + 0.5) * (100 / state.board.size) }];
@@ -778,6 +822,8 @@
         if (document.activeElement) document.activeElement.blur();
         screens.game.focus();
         state.ball.x = state.board.bx; state.ball.y = state.board.by;
+        state.rollsThisTry = 0;
+        hidePopup();
         
         state.trailNodes = [{ cx: (state.ball.x + 0.5) * (100 / state.board.size), cy: (state.ball.y + 0.5) * (100 / state.board.size) }];
         els.trailLayer.innerHTML = '';
@@ -790,6 +836,31 @@
         if (document.activeElement) document.activeElement.blur();
         screens.game.focus();
         requestAnimationFrame(fitBoard);
+    }
+
+    function activeObstacles() {
+        return state.popupShown ? state.board.obstacles.concat([state.board.popup]) : state.board.obstacles;
+    }
+
+    function showPopup() {
+        const pop = state.board.popup;
+        state.popupShown = true;
+        const el = document.createElement('div');
+        el.className = 'entity anim-pop';
+        el.style.width = `${100 / state.board.size}%`; el.style.height = `${100 / state.board.size}%`;
+        el.id = `obs-${pop.x}-${pop.y}`;
+        el.innerHTML = `<div class="svg-container"><svg viewBox="0 0 100 100" width="100%" height="100%"><use href="#${['svg-box', 'svg-pot', 'svg-stool'][pop.type]}"/></svg></div>`;
+        positionElement(el, pop.x, pop.y);
+        els.entities.appendChild(el);
+        setTimeout(() => el.classList.remove('anim-pop'), 400);
+    }
+
+    function hidePopup() {
+        if (!state.popupShown) return;
+        state.popupShown = false;
+        const pop = state.board.popup;
+        const el = document.getElementById(`obs-${pop.x}-${pop.y}`);
+        if (el) el.remove();
     }
 
     function endGame() {
@@ -993,7 +1064,7 @@
         getAudio(); // Some browsers pause sound between taps; each move wakes it again
         
         let sim = simulateRollGameplay(
-            state.board.size, state.board.obstacles, state.board.patrollers, 
+            state.board.size, activeObstacles(), state.board.patrollers, 
             state.ball.x, state.ball.y, dx, dy, state.board.kx, state.board.ky
         );
         
@@ -1013,6 +1084,7 @@
         stopPatrols(); // Freeze vacs during rapid slide
         
         state.moves++;
+        state.rollsThisTry++;
         ui.moves.innerText = state.moves;
 
         animateRoll(sim.x, sim.y, dx, dy, sim.hitKitten, sim.hitWall, sim.hitStaticCoord, sim.hitPatrollerData);
@@ -1062,6 +1134,8 @@
 
         if (hitKitten) { handleWin(); return; }
 
+        if (!state.popupShown && popupAppears(state.board.popup, state.rollsThisTry, targetX, targetY)) showPopup();
+
         let effectDuration = 0;
         if (hitWall || hitStaticCoord || hitPatrollerData) {
             effectDuration = 200;
@@ -1105,6 +1179,9 @@
         const points = (state.moves <= state.board.par) ? 2 : 1;
         state.score += points; ui.score.innerText = state.score;
 
+        setTimeout(() => {
+            if (state.boardIndex + 1 < 12) nextBoard = generateBoard(getRoundInfo(state.boardIndex + 1).round, state.boardIndex + 1);
+        }, 650);
         setTimeout(() => { state.boardIndex++; loadLevel(); }, 1500);
     }
 
