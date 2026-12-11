@@ -290,8 +290,8 @@
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
         .vacuum-light { animation: blink 0.75s infinite; }
 
-        @keyframes kittenBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-        .rider-kitten { animation: kittenBob 0.75s ease-in-out infinite; }
+        @keyframes riderBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+        .rider-dog { animation: riderBob 0.75s ease-in-out infinite; }
 
         .heart {
             position: absolute; width: 20px; height: 20px; z-index: 30;
@@ -312,6 +312,23 @@
         }
 
         .hidden-svg { display: none; }
+
+        /* --- 3D chess-style view --- */
+        #board-wrapper { perspective: 1100px; }
+        #app.view-3d #board-container {
+            transform: rotateX(32deg);
+            transform-style: preserve-3d;
+            overflow: visible;
+            box-shadow: 0 14px 0 #b8925e, 0 26px 30px rgba(0,0,0,0.18);
+        }
+        #app.view-3d .grid-cell.dark { background-color: #e2cda7; }
+        #app.view-3d .grid-cell.dark.patrol-track { background-color: #d3c3a8; }
+        #app.view-3d #trail-layer { transform: translateZ(1px); }
+        #app.view-3d #entities { transform-style: preserve-3d; transform: translateZ(2px); }
+        #app.view-3d .entity { transform: rotateX(-32deg); transform-origin: 50% 85%; }
+
+        .action-row { display: flex; gap: 10px; }
+        .action-row .action-btn { padding: 11px 20px; }
     </style>
 </head>
 <body>
@@ -353,7 +370,7 @@
         </defs>
     </svg>
 
-    <div id="app">
+    <div id="app" class="view-3d">
         <div id="start-screen" class="screen">
             <h1>Roll It<br>Home</h1>
             <p>Roll the yarn to the kitten! Wait for roaming vacuums to clear a path, or bounce off them to turn!</p>
@@ -387,7 +404,10 @@
                     <button type="button" tabindex="-1" class="d-btn d-right" id="btn-right" aria-label="Roll right">▶</button>
                     <button type="button" tabindex="-1" class="d-btn d-down" id="btn-down" aria-label="Roll down">▼</button>
                 </div>
-                <button type="button" tabindex="-1" class="action-btn" onclick="restartLevel()">Start over</button>
+                <div class="action-row">
+                    <button type="button" tabindex="-1" class="action-btn" onclick="restartLevel()">Start over</button>
+                    <button type="button" tabindex="-1" class="action-btn" id="btn-view" onclick="toggleView()">Flat view</button>
+                </div>
             </div>
         </div>
 
@@ -409,59 +429,64 @@
         {name:'Marmalade', color:'#ffb347'}, {name:'Figgy', color:'#4b382a'}, {name:'Tofu', color:'#f5f5dc'}
     ];
 
+    const dogs = [
+        {coat:'#d9a441', ear:'#a8741f', muzzle:'#f3e3c7'}, {coat:'#6b4226', ear:'#43280f', muzzle:'#c49a6c'},
+        {coat:'#2f2f2f', ear:'#151515', muzzle:'#5a5a5a'}, {coat:'#f4f1ea', ear:'#9c6233', muzzle:'#ffffff'},
+        {coat:'#9aa5ad', ear:'#5f6b74', muzzle:'#e4e8eb'}, {coat:'#c9733a', ear:'#8e4b20', muzzle:'#f1d3b3'}
+    ];
+
     // --- Core Logic & Solvers ---
-    // Refactored to map perfectly: x = column, y = row
-    function findPar(size, bx, by, kx, ky, obstacles, patrollers) {
-        let queue = [{x: bx, y: by, dist: 0}];
-        let visited = new Set([`${bx},${by}`]);
-        let dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // dx, dy
+    // x = column, y = row
 
-        let patrollerCells = new Set();
-        patrollers.forEach(p => p.path.forEach(cell => patrollerCells.add(`${cell.x},${cell.y}`)));
+    // Moves every vacuum one step along its track. A vacuum that would run into the ball
+    // turns around instead of driving through it. Returns the ids of vacuums that bounced.
+    function stepPatrollers(patrollers, ballX, ballY) {
+        const bounced = [];
+        patrollers.forEach(p => {
+            let next = p.currIdx + p.dir;
+            if (next < 0 || next >= p.path.length) { p.dir *= -1; next = p.currIdx + p.dir; }
+            const cell = p.path[next];
+            if (cell.x === ballX && cell.y === ballY) { p.dir *= -1; bounced.push(p.id); return; }
+            p.currIdx = next;
+        });
+        return bounced;
+    }
 
-        while(queue.length > 0) {
-            let curr = queue.shift();
+    // Exact solver: plays the real rules, including where every vacuum is at each moment.
+    // A state is the ball's cell plus each vacuum's step. Waiting is free; each roll is one move.
+    // Returns the fewest rolls that reach the kitten, or -1 if it takes more than maxMoves.
+    function solveBoard(board, maxMoves) {
+        const {size, obstacles, kx, ky} = board;
+        const copy = ps => ps.map(p => ({id: p.id, path: p.path, currIdx: p.currIdx, dir: p.dir}));
+        const keyOf = (x, y, ps) => `${x},${y}|${ps.map(p => p.currIdx + ':' + p.dir).join(',')}`;
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        const seen = new Set();
+        let layer = [{x: board.bx, y: board.by, ps: copy(board.patrollers)}];
 
-            for(let d of dirs) {
-                let nx = curr.x, ny = curr.y;
-                let validStops = [];
+        for (let moves = 0; moves < maxMoves && layer.length > 0; moves++) {
+            // Every state reachable from this layer by waiting costs the same number of moves
+            const states = [];
+            layer.forEach(s => {
+                const k = keyOf(s.x, s.y, s.ps);
+                if (!seen.has(k)) { seen.add(k); states.push(s); }
+            });
+            for (let i = 0; i < states.length; i++) {
+                const s = states[i];
+                const ps = copy(s.ps);
+                stepPatrollers(ps, s.x, s.y);
+                const k = keyOf(s.x, s.y, ps);
+                if (!seen.has(k)) { seen.add(k); states.push({x: s.x, y: s.y, ps}); }
+            }
 
-                while(true) {
-                    let nextX = nx + d[0], nextY = ny + d[1];
-
-                    // Hit wall or static obstacle
-                    if(nextX < 0 || nextX >= size || nextY < 0 || nextY >= size ||
-                       obstacles.some(o => o.x === nextX && o.y === nextY)) {
-                        validStops.push({x: nx, y: ny});
-                        break;
-                    }
-
-                    // Catch condition
-                    if(nextX === kx && nextY === ky) {
-                        validStops.push({x: nextX, y: nextY});
-                        break;
-                    }
-
-                    // Passed through patroller's path (timing possibility)
-                    if(patrollerCells.has(`${nextX},${nextY}`)) {
-                        validStops.push({x: nx, y: ny}); 
-                    }
-
-                    nx = nextX; ny = nextY;
-                }
-
-                for(let stop of validStops) {
-                    if (stop.x === kx && stop.y === ky) return curr.dist + 1;
-
-                    if (stop.x !== curr.x || stop.y !== curr.y) {
-                        let key = `${stop.x},${stop.y}`;
-                        if(!visited.has(key)) {
-                            visited.add(key);
-                            queue.push({x: stop.x, y: stop.y, dist: curr.dist + 1});
-                        }
-                    }
+            const next = [];
+            for (const s of states) {
+                for (const [dx, dy] of dirs) {
+                    const sim = simulateRollGameplay(size, obstacles, s.ps, s.x, s.y, dx, dy, kx, ky);
+                    if (sim.hitKitten) return moves + 1;
+                    if (sim.x !== s.x || sim.y !== s.y) next.push({x: sim.x, y: sim.y, ps: s.ps});
                 }
             }
+            layer = next;
         }
         return -1;
     }
@@ -474,9 +499,10 @@
         let targetObsCount = Math.floor(size * size * 0.35); // 35% obstacle density
         let targetPatrollers = round === 1 ? 2 : (round === 2 ? 3 : 4);
 
-        let attempts = 0;
-        while(attempts < 10000) {
-            attempts++;
+        // Keeps drawing boards until one is proven solvable. After many misses it accepts any
+        // solvable board of 2+ moves, so the player never gets one that cannot be finished.
+        for (let attempts = 1; ; attempts++) {
+            const relaxed = attempts > 3000;
             let kx = Math.floor(Math.random()*size), ky = Math.floor(Math.random()*size);
             let bx = Math.floor(Math.random()*size), by = Math.floor(Math.random()*size);
             
@@ -529,20 +555,81 @@
                 }
             }
 
-            let par = findPar(size, bx, by, kx, ky, obstacles, patrollers);
-            // Must be solvable, strictly greater than 1 move, and within bounds
-            if(par >= parMin && par <= parMax) {
-                return {size, bx, by, kx, ky, obstacles, patrollers, par, kitten: kittens[boardIndex]};
+            let board = {size, bx, by, kx, ky, obstacles, patrollers, kitten: kittens[boardIndex]};
+            let par = solveBoard(board, relaxed ? 40 : parMax);
+            if ((par >= parMin && par <= parMax) || (relaxed && par >= 2)) {
+                board.par = par;
+                return board;
             }
         }
-        
-        // Failsafe generator (extremely unlikely to hit)
-        return {
-            size, bx:0, by:0, kx:size-1, ky:size-1, 
-            obstacles:[{x:0, y:size-2, type:0}], 
-            patrollers: [{id: 0, path: [{x:0,y:2}, {x:1,y:2}], currIdx: 0, dir: 1}], 
-            par: 2, kitten: kittens[boardIndex]
-        };
+    }
+
+    // --- Sound (made in the browser, no audio files) ---
+    let audioCtx = null;
+    function getAudio() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+    }
+
+    function playMeow() {
+        const ctx = getAudio(); if (!ctx) return;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, t);
+        osc.frequency.exponentialRampToValueAtTime(800, t + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(420, t + 0.45);
+        // The filter sweep is the mouth opening and closing: "mee-ow"
+        const mouth = ctx.createBiquadFilter();
+        mouth.type = 'bandpass'; mouth.Q.value = 3;
+        mouth.frequency.setValueAtTime(900, t);
+        mouth.frequency.linearRampToValueAtTime(1800, t + 0.15);
+        mouth.frequency.linearRampToValueAtTime(900, t + 0.45);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.5, t + 0.04);
+        gain.gain.setValueAtTime(0.5, t + 0.3);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        osc.connect(mouth).connect(gain).connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.52);
+    }
+
+    function playPurr() {
+        const ctx = getAudio(); if (!ctx) return;
+        const t = ctx.currentTime, duration = 1.4;
+        // Low rumbling noise...
+        const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < data.length; i++) {
+            last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+            data[i] = last * 3.5;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const low = ctx.createBiquadFilter();
+        low.type = 'lowpass'; low.frequency.value = 400;
+        // ...pulsed about 26 times a second, like a real purr...
+        const pulse = ctx.createGain();
+        pulse.gain.value = 0.5;
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 26;
+        const lfoDepth = ctx.createGain();
+        lfoDepth.gain.value = 0.5;
+        lfo.connect(lfoDepth).connect(pulse.gain);
+        // ...swelling in and out with two breaths
+        const breath = ctx.createGain();
+        breath.gain.setValueAtTime(0.0001, t);
+        breath.gain.linearRampToValueAtTime(0.9, t + 0.3);
+        breath.gain.linearRampToValueAtTime(0.35, t + 0.7);
+        breath.gain.linearRampToValueAtTime(0.9, t + 1.0);
+        breath.gain.linearRampToValueAtTime(0.0001, t + duration);
+        noise.connect(low).connect(pulse).connect(breath).connect(ctx.destination);
+        noise.start(t); lfo.start(t);
+        noise.stop(t + duration); lfo.stop(t + duration);
     }
 
     // --- State ---
@@ -597,6 +684,7 @@
 
     function startGame() {
         state.boardIndex = 0; state.score = 0;
+        getAudio(); // Browsers only allow sound after a tap or key press, so unlock it here
         if (document.activeElement) document.activeElement.blur();
         showScreen('game');
         window.focus();
@@ -636,6 +724,14 @@
         positionElement(ballEl, state.ball.x, state.ball.y);
     }
 
+    function toggleView() {
+        const is3d = document.getElementById('app').classList.toggle('view-3d');
+        document.getElementById('btn-view').innerText = is3d ? 'Flat view' : '3D view';
+        if (document.activeElement) document.activeElement.blur();
+        screens.game.focus();
+        requestAnimationFrame(fitBoard);
+    }
+
     function endGame() {
         stopPatrols();
         ui.finalScore.innerText = state.score;
@@ -664,7 +760,7 @@
         </svg>`;
     }
 
-    function getRoombaKittenSVG(color) {
+    function getRoombaDogSVG(dog) {
         return `<svg viewBox="0 0 100 100" width="100%" height="100%">
             <!-- Floor shadow under the rolling disc -->
             <ellipse cx="50" cy="76" rx="46" ry="20" fill="rgba(0,0,0,0.18)"/>
@@ -681,23 +777,24 @@
             <path d="M 10 71 A 44 21 0 0 0 90 71" stroke="#85929e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
             <circle cx="50" cy="79" r="5" fill="#1e272e"/>
             <circle cx="50" cy="79" r="3.5" fill="#2ecc71" class="vacuum-light"/>
-            <!-- Cute kitten riding on top of the Roomba disc -->
-            <g class="rider-kitten">
-                <path d="M 65 55 Q 80 48 77 37" stroke="${color}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-                <path d="M 35 58 C 33 38, 67 38, 65 58 Z" fill="${color}"/>
-                <circle cx="50" cy="34" r="15" fill="${color}"/>
-                <polygon points="39 24, 33 10, 46 20" fill="${color}"/>
-                <polygon points="61 24, 67 10, 54 20" fill="${color}"/>
-                <polygon points="39 22, 35 13, 44 20" fill="#ffb6c1"/>
-                <polygon points="61 22, 65 13, 56 20" fill="#ffb6c1"/>
-                <circle cx="44.5" cy="34" r="2.2" fill="#222"/>
-                <circle cx="55.5" cy="34" r="2.2" fill="#222"/>
-                <circle cx="45.2" cy="33.3" r="0.8" fill="#fff"/>
-                <circle cx="56.2" cy="33.3" r="0.8" fill="#fff"/>
-                <path d="M 48 38 Q 50 40.5 52 38" stroke="#222" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-                <circle cx="50" cy="37.5" r="1.4" fill="#ffb6c1"/>
-                <ellipse cx="43" cy="58" rx="4.2" ry="2.8" fill="${color}" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>
-                <ellipse cx="57" cy="58" rx="4.2" ry="2.8" fill="${color}" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>
+            <!-- Cute dog riding on top of the Roomba disc -->
+            <g class="rider-dog">
+                <path d="M 64 54 Q 79 50 79 38" stroke="${dog.coat}" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <path d="M 35 58 C 33 39, 67 39, 65 58 Z" fill="${dog.coat}"/>
+                <ellipse cx="50" cy="51" rx="7" ry="6" fill="${dog.muzzle}"/>
+                <circle cx="50" cy="31" r="14" fill="${dog.coat}"/>
+                <ellipse cx="36.5" cy="33" rx="5" ry="10.5" fill="${dog.ear}" transform="rotate(14 36.5 33)"/>
+                <ellipse cx="63.5" cy="33" rx="5" ry="10.5" fill="${dog.ear}" transform="rotate(-14 63.5 33)"/>
+                <ellipse cx="50" cy="38" rx="7.5" ry="5.5" fill="${dog.muzzle}"/>
+                <path d="M 48.6 41.5 Q 50 47 51.4 41.5 Z" fill="#ff7a8a"/>
+                <path d="M 46.5 40 Q 50 43 53.5 40" stroke="#222" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+                <ellipse cx="50" cy="35.5" rx="3.2" ry="2.3" fill="#222"/>
+                <circle cx="44.5" cy="29" r="2.2" fill="#222"/>
+                <circle cx="55.5" cy="29" r="2.2" fill="#222"/>
+                <circle cx="45.2" cy="28.3" r="0.8" fill="#fff"/>
+                <circle cx="56.2" cy="28.3" r="0.8" fill="#fff"/>
+                <ellipse cx="43" cy="58" rx="4.2" ry="2.8" fill="${dog.coat}" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>
+                <ellipse cx="57" cy="58" rx="4.2" ry="2.8" fill="${dog.coat}" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>
             </g>
         </svg>`;
     }
@@ -715,7 +812,8 @@
             const cx = i % size;
             const cy = Math.floor(i / size);
             const isTrack = patrolSet.has(`${cx},${cy}`) ? ' patrol-track' : '';
-            return `<div class="grid-cell${isTrack}"></div>`;
+            const isDark = (cx + cy) % 2 === 1 ? ' dark' : '';
+            return `<div class="grid-cell${isDark}${isTrack}"></div>`;
         }).join('');
 
         els.trailLayer.innerHTML = ''; els.entities.innerHTML = '';
@@ -732,17 +830,14 @@
             els.entities.appendChild(el);
         });
 
-        // Vacuums (Patrollers) with kittens riding on top
-        const riderColors = kittens
-            .map(k => k.color)
-            .filter(c => c !== state.board.kitten.color);
+        // Vacuums (Patrollers) with dogs riding on top
         state.board.patrollers.forEach((p, idx) => {
             const el = document.createElement('div');
             el.className = 'entity patroller';
             el.style.width = `${pct}%`; el.style.height = `${pct}%`;
             el.id = `patroller-${p.id}`;
-            const riderColor = riderColors[(state.boardIndex + idx) % riderColors.length];
-            el.innerHTML = `<div class="svg-container">${getRoombaKittenSVG(riderColor)}</div>`;
+            const dog = dogs[(state.boardIndex + idx) % dogs.length];
+            el.innerHTML = `<div class="svg-container">${getRoombaDogSVG(dog)}</div>`;
             let cell = p.path[p.currIdx];
             positionElement(el, cell.x, cell.y);
             els.entities.appendChild(el);
@@ -783,15 +878,17 @@
     
     function tickPatrols() {
         if (state.isRolling) return; // Prevent vacs from clipping ball while rolling
+        const bounced = stepPatrollers(state.board.patrollers, state.ball.x, state.ball.y);
         state.board.patrollers.forEach(p => {
-            p.currIdx += p.dir;
-            if(p.currIdx >= p.path.length - 1 || p.currIdx <= 0) {
-                p.currIdx = Math.max(0, Math.min(p.path.length - 1, p.currIdx));
-                p.dir *= -1;
-            }
             let el = document.getElementById(`patroller-${p.id}`);
             let cell = p.path[p.currIdx];
             positionElement(el, cell.x, cell.y);
+            if (bounced.includes(p.id)) {
+                el.classList.remove('anim-wobble');
+                void el.offsetWidth;
+                el.classList.add('anim-wobble');
+                setTimeout(() => el.classList.remove('anim-wobble'), 300);
+            }
         });
     }
 
@@ -911,6 +1008,8 @@
             
             setTimeout(() => ballEl.classList.remove('anim-squish-x', 'anim-squish-y'), effectDuration);
 
+            if (hitStaticCoord || hitPatrollerData) playMeow();
+
             // Wobble hit object
             if (hitStaticCoord) {
                 const obsEl = document.getElementById(`obs-${hitStaticCoord.x}-${hitStaticCoord.y}`);
@@ -926,6 +1025,7 @@
 
     function handleWin() {
         kittenEl.classList.add('anim-pounce');
+        playPurr();
         for(let i=0; i<3; i++) {
             setTimeout(() => {
                 let heart = document.createElement('div'); heart.className = 'heart';
