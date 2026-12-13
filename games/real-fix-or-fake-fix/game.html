@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real Fix or Fake Fix?</title>
+<meta name="claude:search" content="A party game for a group on a video call. Each help-desk ticket shows a common tech problem and four fixes, and the group shouts out which one is fake or real before the host reveals the answer and a quick tip. Colorful cartoon style with big tap targets. Also known as a tech-support quiz or icebreaker game.">
+<style>
+  :root{
+    --bg1:#fdf4e7; --bg2:#f6e2cc; --ink:#4a3628; --soft:#8f725c;
+    --card:#fffaf2; --edge:#efd8bd; --accent:#e9846a; --accent2:#cf6a50;
+    --real:#3f9e6e; --realbg:#e5f5ea; --fake:#d9534f; --fakebg:#fde8e4; --glow:#ffd166;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;overflow-x:hidden}
+  body{
+    font-family: ui-rounded,"Nunito","Varela Round","Segoe UI",system-ui,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,var(--bg1),var(--bg2));
+    min-height:100vh;min-height:100dvh;
+  }
+  #app{max-width:860px;margin:0 auto;padding:10px 12px 28px}
+  button{font:inherit;color:inherit;cursor:pointer}
+  [hidden]{display:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <style>
+    .big-btn{min-height:56px;min-width:170px;padding:12px 28px;border:none;border-radius:999px;
+      background:var(--accent);color:#fff;font-size:22px;font-weight:900;
+      box-shadow:0 5px 0 var(--accent2),0 8px 18px rgba(200,100,70,.22);transition:transform .1s, box-shadow .1s}
+    .big-btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent2)}
+    .big-btn.ghosty{background:#fff;color:var(--accent2);box-shadow:0 5px 0 #e8cdb2}
+    button:focus-visible{outline:4px solid var(--glow);outline-offset:3px}
+    .screen{text-align:center;padding:10px 4px}
+    .screen h1{font-size:clamp(30px,8vw,48px);margin:6px 0 4px;line-height:1.05}
+    .tag{color:var(--soft);font-weight:800;margin:0}
+    .rule{font-size:clamp(17px,4.4vw,20px);max-width:520px;margin:12px auto 22px;line-height:1.4}
+    .hero{width:min(260px,70vw);margin:4px auto 0;display:block}
+    #trophy{width:min(130px,36vw)}
+  </style>
+  <section id="start" class="screen">
+    <div class="hero" id="hero"></div>
+    <p class="tag">The Help Desk Party Game</p>
+    <h1>Real Fix or Fake Fix?</h1>
+    <p class="rule">Each ticket shows four fixes. Everyone shouts out the one that's <b>fake</b> (or the one that's <b>real</b>). Then the host reveals the answer.</p>
+    <div><button class="big-btn" id="startBtn">Start</button></div>
+  </section>
+
+  <style>
+    #top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+    .pill{background:var(--card);border:3px solid var(--edge);border-radius:999px;padding:6px 14px;font-weight:900;font-size:17px;white-space:nowrap}
+    .endshift{min-height:44px;padding:6px 14px;border:3px solid var(--edge);border-radius:999px;background:transparent;font-weight:800;font-size:15px;color:var(--soft)}
+    .ticket{background:#fff;border:3px solid var(--edge);border-radius:22px;padding:14px 16px;position:relative;
+      box-shadow:0 4px 0 rgba(160,120,90,.15);display:flex;gap:14px;align-items:center;margin-bottom:12px}
+    .ticon{flex:0 0 auto;width:clamp(64px,17vw,92px);height:clamp(64px,17vw,92px);border-radius:18px;background:#fbefe2;display:flex;align-items:center;justify-content:center}
+    .ticon svg{width:78%;height:78%}
+    .tnum{font-size:13px;font-weight:900;color:var(--soft);letter-spacing:.06em}
+    .tprob{font-size:clamp(20px,5.2vw,28px);font-weight:900;line-height:1.15;margin-top:2px}
+    .mode{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:16px;padding:8px 12px;margin-bottom:12px;
+      font-size:clamp(19px,5vw,24px);font-weight:900}
+    .mode svg{width:30px;height:30px;flex:0 0 auto}
+    .mode.fake{background:var(--fakebg);color:#b23c38;border:3px solid #f3b9b0}
+    .mode.real{background:var(--realbg);color:#2c7a52;border:3px solid #a9dcbc}
+  </style>
+  <main id="game" hidden>
+    <div id="top">
+      <div class="pill">Ticket <span id="tn">1</span></div>
+      <button class="endshift" id="endBtn" type="button">End shift</button>
+    </div>
+    <div class="ticket">
+      <div class="ticon" id="ticon"></div>
+      <div><div class="tnum" id="tid">TICKET #0000</div><div class="tprob" id="tprob"></div></div>
+    </div>
+    <div class="mode" id="mode"></div>
+    <style>
+      #fixes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+      @media (max-width:560px){ #fixes{grid-template-columns:1fr} }
+      .fix{position:relative;min-height:72px;text-align:left;display:flex;align-items:center;gap:12px;
+        background:var(--card);border:3px solid var(--edge);border-radius:18px;padding:10px 12px;
+        font-size:clamp(16px,4.2vw,19px);font-weight:700;line-height:1.25;transition:background .25s,border-color .25s,opacity .25s}
+      .fix .L{flex:0 0 auto;width:44px;height:44px;border-radius:12px;background:#f5e3cf;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900}
+      .fix .txt{flex:1}
+      .fix .verdict{display:block;font-size:14px;font-weight:900;margin-top:4px}
+      .fix.isreal{border-color:#a9dcbc;background:var(--realbg)} .fix.isfake{border-color:#f3b9b0;background:var(--fakebg)}
+      .fix.isreal .verdict{color:var(--real)} .fix.isfake .verdict{color:var(--fake)}
+      .fix.tried{cursor:default}
+      .fix.shake{animation:shake .45s ease}
+      @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+      .fix.shown{animation:flip .5s ease}
+      @keyframes flip{0%{transform:rotateX(70deg) scale(.96);opacity:.4}100%{transform:none;opacity:1}}
+      .fix.win{background:#fff6d4;border-color:var(--glow);box-shadow:0 0 0 3px var(--glow),0 0 22px 4px rgba(255,209,102,.8);animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+      .fix.win .L{background:var(--glow)}
+      @keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+      #fixes.revealed .fix{cursor:default}
+      #fixes.revealed .fix:not(.win){opacity:.75}
+      .bit{position:fixed;width:9px;height:14px;border-radius:3px;pointer-events:none;z-index:30;animation:fly 1s ease-out forwards}
+      @keyframes fly{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+    </style>
+    <div id="fixes"></div>
+    <style>
+      .tipcard{background:#fff6d4;border:3px solid var(--glow);border-radius:18px;padding:12px 14px;margin-bottom:14px;
+        display:flex;gap:12px;align-items:flex-start;animation:rise .5s ease}
+      .tipcard .bulb{font-size:28px;line-height:1}
+      .tipcard small{display:block;font-size:13px;font-weight:900;letter-spacing:.06em;color:var(--soft);margin-bottom:2px}
+      .tipcard .t{font-size:clamp(17px,4.4vw,20px);font-weight:800;line-height:1.3}
+      @keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+      #actions{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+      #msg{font-size:18px;font-weight:800;min-height:24px}
+    </style>
+    <div id="tip" hidden></div>
+    <div id="actions">
+      <div id="msg"></div>
+      <button class="big-btn" id="revealBtn">Reveal answer</button>
+      <button class="big-btn" id="nextBtn" hidden>Next ticket</button>
+    </div>
+  </main>
+
+  <style>
+    .recap{list-style:none;padding:0;margin:10px auto 20px;max-width:560px;text-align:left}
+    .recap li{display:flex;align-items:flex-start;gap:12px;background:var(--card);border:3px solid var(--edge);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+    .recap .ri{flex:0 0 auto;width:44px;height:44px;border-radius:12px;background:#fbefe2;display:flex;align-items:center;justify-content:center}
+    .recap .ri svg{width:80%;height:80%}
+    .recap b{display:block;font-size:17px}
+    .recap span{display:block;font-size:16px;font-weight:700;color:var(--soft);line-height:1.3;margin-top:2px}
+    .recaphead{font-weight:900;font-size:19px;margin:18px 0 0}
+  </style>
+  <section id="end" class="screen" hidden>
+    <div class="hero" id="trophy"></div>
+    <h1 id="endTitle">Ticket queue cleared!</h1>
+    <p class="rule" id="endLine"></p>
+    <p class="recaphead" id="recapHead">Fixes and facts worth keeping</p>
+    <ul class="recap" id="recap"></ul>
+    <button class="big-btn" id="againBtn">Play again</button>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+// ---- the ticket bank: every fix is clearly REAL (it works) or FAKE (it won't). tip = the real advice, shown on reveal ----
+const BANK = [
+ {icon:"lock", p:"My password isn't working", tip:"Check Caps Lock first, then use the “Forgot password” link. Most lockouts take two minutes to fix.",
+  real:["Check that Caps Lock isn't on","Click “Forgot password” and follow the reset link","Call the help desk to reset it","Check your password manager — it may remember it"],
+  fake:["Type it really slowly so the computer feels bad","Shout the password at the screen","Type it with your other hand for a fresh start","Turn the keyboard upside down and try again"]},
+ {icon:"bsod", p:"I got the blue screen of death", tip:"Write down the error code before you restart. It helps IT find the cause fast.",
+  real:["Restart the computer","Write down the error code on the screen","Unplug the new gadget you just connected","Install any waiting updates after it restarts"],
+  fake:["Set a green wallpaper so it cancels out the blue","Turn the brightness down until it isn't blue anymore","Apologize to the computer out loud","Put the laptop in the freezer to calm it down"]},
+ {icon:"wifi", p:"The Wi‑Fi is down", tip:"Unplug the router for 30 seconds and plug it back in. It fixes more than you'd think.",
+  real:["Unplug the router, wait 30 seconds, plug it back in","Check that airplane mode is off","Forget the network and reconnect","Move closer to the router"],
+  fake:["Hold the laptop over your head for better reception","Wrap the router in foil to keep the signal in","Download more Wi‑Fi","Whisper the network name to the router"]},
+ {icon:"printer", p:"The printer won't print", tip:"Clear the print queue, then restart the printer. One stuck job blocks everything behind it.",
+  real:["Check that it has paper","Clear the stuck job from the print queue","Turn the printer off and on again","Make sure you picked the right printer"],
+  fake:["Print it 50 more times so it gets the hint","Tell the printer the document is due today","Hold paper against the screen and press Print","Gently pet the printer until it purrs"]},
+ {icon:"mic", p:"Nobody on the call can hear me", tip:"Check the mute button first, then the microphone choice in your audio settings.",
+  real:["Check that you're not on mute","Pick the right microphone in audio settings","Unplug your headset and plug it back in","Leave the call and rejoin"],
+  fake:["Turn YOUR speaker volume all the way up","Clap twice to wake the microphone up","Rename yourself “Unmuted”","Shout so your voice gets past the mute button"]},
+ {icon:"slow", p:"My computer is super slow", tip:"A restart plus fewer open tabs fixes most slowness.",
+  real:["Restart it — it's been on for 47 days","Close the 83 browser tabs you have open","Free up some disk space","Check for updates"],
+  fake:["Point a fan at it so the data blows by faster","Move the mouse faster","Delete the Recycle Bin icon so it carries less weight","Turn the brightness up so it can see where it's going"]},
+ {icon:"mouse", p:"My mouse stopped working", tip:"Batteries and USB ports are the usual suspects. Try those before anything else.",
+  real:["Charge it or swap the battery","Try a different USB port","Flip it over and check the on/off switch","Use a mousepad instead of the glass table"],
+  fake:["Leave a piece of cheese next to it","Click harder","Shake it like a snow globe","Rename it “Mouse 2” for a fresh start"]},
+ {icon:"power", p:"My laptop won't turn on", tip:"Plug in the charger and wait a few minutes. Then hold the power button for 15 seconds.",
+  real:["Plug in the charger and wait a few minutes","Check that the power strip is switched on","Hold the power button down for 15 seconds","Try a different outlet"],
+  fake:["Give it a pep talk","Charge your phone next to it so it gets inspired","Open and close the lid really fast","Press the power button with more confidence"]},
+ {icon:"folder", p:"I can't find a file I saved", tip:"Search by file name, and check Downloads and the Recycle Bin.",
+  real:["Look in the Downloads folder","Search for the file name","Check the Recycle Bin","Open the app and look at Recent files"],
+  fake:["Wait — lost files usually come home on their own","Make a new folder called “Found It”","Tidy your real desk so the computer desktop gets tidier","Call the file's name out loud"]},
+ {icon:"phish", p:"An email says I won a free cruise", tip:"Don't click. Report it as phishing, then delete it. Reporting helps protect everyone.",
+  real:["Don't click the link","Report it as phishing","Check the sender's address closely","Delete it"],
+  fake:["Reply with your password so they know it's you","Click the link, but really quickly","Forward it to everyone so they can win too","Enter your bank details to claim the prize"]},
+ {icon:"black", p:"My screen is completely black", tip:"Check power and cables first. Most black screens are just a loose cable.",
+  real:["Check that the monitor is turned on","Check the cable is plugged in at both ends","Move the mouse or press a key to wake it","Turn the brightness up"],
+  fake:["Shine a flashlight into the screen","Wait for sunrise","Unplug the keyboard so the screen gets more power","Switch your wallpaper to white (without looking)"]},
+ {icon:"coffee", p:"I spilled coffee on my keyboard", tip:"Power off right away and tip it upside down. Speed matters more than anything.",
+  real:["Unplug it or shut the laptop down right away","Turn it upside down so it drains","Let it dry completely before using it","Tell IT so they can swap it out"],
+  fake:["Add milk and sugar so it's less harsh","Keep typing so the keys stay warm","Blow on it like hot soup","Pour more coffee on to rinse it off"]},
+ {icon:"black", p:"My second monitor isn't showing anything", tip:"Press Windows + P and choose “Extend.” Then check the cable at both ends.",
+  real:["Press Windows + P and choose Extend","Check the cable is plugged in at both ends","Try a different cable or port","Unplug the monitor and plug it back in"],
+  fake:["Tell it which monitor is the favorite","Stack the two monitors so they get to know each other","Put a sticky note on it that says “Monitor 2”","Turn it to face the computer so they can see each other"]},
+ {icon:"phish", p:"I clicked a link in a weird email", tip:"Tell IT right away. Reporting fast is what matters, and nobody gets in trouble for clicking.",
+  real:["Tell IT right away","Change your password","Don't type anything else into that page","Run a security scan"],
+  fake:["Click it again to undo the first click","Close the tab really fast to outrun it","Delete the email and never mention it to anyone","Hold your breath until the page finishes loading"]},
+ {icon:"slow", p:"My video is frozen on the call", tip:"Turn your camera off and on first. If that doesn't work, leave and rejoin.",
+  real:["Turn your camera off and back on","Close other apps that use the camera","Leave the call and rejoin","Check your internet connection"],
+  fake:["Wave to unfreeze yourself","Hold very still so it can catch up","Ask everyone else to stop moving","Lean closer to the camera so it can find you"]},
+ {icon:"black", p:"My screen is upside down", tip:"Try Ctrl + Alt + Up Arrow, or change Orientation in your display settings.",
+  real:["Press Ctrl + Alt + Up Arrow","Change Orientation in display settings","Restart the computer","Right-click the desktop and open display settings"],
+  fake:["Stand on your head","Walk around to the other side of the desk","Spin your chair until it rights itself","Flip the whole monitor over"]},
+ {icon:"folder", p:"I accidentally closed all my browser tabs", tip:"Press Ctrl + Shift + T to bring back the last closed tab. Keep pressing for more.",
+  real:["Press Ctrl + Shift + T","Open your browser's History","Right-click the tab bar and choose Reopen closed tab","Use the browser menu to restore your last session"],
+  fake:["Stare at the empty window until the tabs return","Say “undo” to the screen","Close and reopen the browser 10 times","Ask the browser to feel bad about it"]},
+ {icon:"power", p:"My laptop battery dies in an hour", tip:"Screen brightness and background apps drain the most. Battery saver mode helps.",
+  real:["Turn the screen brightness down","Turn on battery saver mode","Close apps running in the background","Check which apps use the most battery"],
+  fake:["Give it a bedtime story so it rests","Only use it during daylight hours","Name the battery something motivational","Charge it with a phone charger and a positive attitude"]},
+ {icon:"folder", p:"I can't open an email attachment", tip:"Save it to your computer first, then open it from there. Make sure it finished downloading.",
+  real:["Save it to your computer and open it from there","Check that you have the right app installed","Ask the sender what type of file it is","Make sure it finished downloading"],
+  fake:["Hold the attachment up to the light","Rename the file to “open.exe” so it opens faster","Shake the paperclip icon","Ask it nicely in ALL CAPS"]},
+ {icon:"mic", p:"There's a loud echo on the call", tip:"Everyone not talking should mute. Headphones fix most echoes.",
+  real:["Everyone who isn't talking should mute","Wear headphones","Only one device per room on the call","Turn the speaker volume down"],
+  fake:["Shout back at the echo to scare it away","Say everything twice so it evens out","Hum along to cancel it out","Wait for the echo to get tired"]}
+];
+
+// ---- myth tickets: three or four TRUE statements plus plausible-sounding MYTHS. Always "find the myth". ----
+const MYTHS = [
+ {icon:"black", p:"Spot the myth about incognito mode", tip:"Incognito only keeps history off your own device. Your employer, school, and the websites you visit can still see you.",
+  real:["Your browsing history isn't saved on your device","Websites can still see your IP address","Your work network can still see where you go","Files you download stay on your computer"],
+  fake:["It hides everything you do from your employer","It protects you from viruses","It makes you anonymous on the internet"]},
+ {icon:"bsod", p:"Spot the myth about viruses", tip:"Every device can get malware. Keep things updated, and be wary of scary pop-ups.",
+  real:["Macs can get viruses too","Phones can get malware","Updates often patch security holes","Free apps from unknown sites are a common source of malware"],
+  fake:["Only sketchy websites can give you a virus","If your computer seems fine, it's definitely clean","A pop-up saying you have a virus is always right"]},
+ {icon:"lock", p:"Spot the myth about passwords", tip:"Length and uniqueness matter most. Use a password manager and turn on two-step sign-in.",
+  real:["A long passphrase beats a short complicated password","Reusing a password across sites is risky","A password manager is a safe way to keep passwords","Two-step sign-in blocks most account takeovers"],
+  fake:["Changing your password every week makes it much safer","Adding a “!” at the end makes any password strong","Your name plus a number is fine if you add a symbol"]},
+ {icon:"phish", p:"Spot the myth about scam emails", tip:"Scammers copy names and logos easily. Check the real address, and report anything odd.",
+  real:["Scam emails can look like they come from your boss","Check the sender's real address, not just the name","Hovering over a link shows where it really goes","Reporting a phishing email helps protect your coworkers"],
+  fake:["If the email has your name in it, it's safe","An email with a company logo is always real","Only emails with typos are scams"]},
+ {icon:"wifi", p:"Spot the myth about public Wi‑Fi", tip:"Fake networks copy real names. For anything sensitive, use your phone's hotspot instead.",
+  real:["Public Wi‑Fi can be risky for sensitive logins","A Wi‑Fi network with a password can still be unsafe","Your phone's hotspot is usually safer than a café network","Scammers can set up a fake network with a real-sounding name"],
+  fake:["If the Wi‑Fi has the café's name, it's definitely theirs","Wi‑Fi with a lock icon is always safe","Banking on public Wi‑Fi is fine if the page looks normal"]},
+ {icon:"folder", p:"Spot the myth about backups", tip:"Syncing isn't backing up. Keep work files in your organization's approved storage so they're protected.",
+  real:["Deleting a synced file can delete it everywhere","A backup should live somewhere other than your computer","A backup you've never tested might not work","A USB stick can get lost or break"],
+  fake:["Cloud storage means you never need a backup","Files on your desktop are always backed up automatically","A copy on the same computer counts as a backup"]}
+];
+
+// ---- icons ----
+const S = 'stroke="#4a3628" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"';
+function monitor(screen, face){ return `<rect x="6" y="10" width="52" height="34" rx="5" fill="${screen}" ${S}/><path d="M26,44 L24,54 M38,44 L40,54 M18,55 H46" fill="none" ${S}/>${face||""}`; }
+const ICONS = {
+  lock:`<path d="M21,29 V21 a11,11 0 0 1 22,0 V29" fill="none" ${S}/><rect x="13" y="29" width="38" height="27" rx="6" fill="#ef9a26" ${S}/><circle cx="32" cy="40" r="4" fill="#4a3628"/><path d="M32,42 V48" ${S}/>`,
+  bsod: monitor("#3f7fd6", `<circle cx="24" cy="24" r="2.6" fill="#fff"/><circle cx="40" cy="24" r="2.6" fill="#fff"/><path d="M23,36 Q32,29 41,36" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`),
+  black: monitor("#2c2530", `<path d="M20,22 L26,26 M44,22 L38,26" stroke="#7d6c84" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="33" r="3" fill="#7d6c84"/>`),
+  wifi:`<path d="M10,26 a31,31 0 0 1 44,0 M17,34 a21,21 0 0 1 30,0 M24,42 a11,11 0 0 1 16,0" fill="none" ${S}/><circle cx="32" cy="50" r="4" fill="#4a3628"/><path d="M12,56 L52,12" stroke="#d9534f" stroke-width="5" stroke-linecap="round"/>`,
+  printer:`<rect x="18" y="8" width="28" height="16" rx="2" fill="#fff" ${S}/><rect x="8" y="22" width="48" height="22" rx="6" fill="#9a68d8" ${S}/><rect x="18" y="38" width="28" height="18" rx="2" fill="#fff" ${S}/><path d="M24,46 H40 M24,51 H34" ${S}/><circle cx="48" cy="30" r="2.5" fill="#fff"/>`,
+  mic:`<rect x="23" y="8" width="18" height="30" rx="9" fill="#25aaa8" ${S}/><path d="M15,30 a17,17 0 0 0 34,0 M32,47 V56 M23,56 H41" fill="none" ${S}/><path d="M12,54 L52,10" stroke="#d9534f" stroke-width="5" stroke-linecap="round"/>`,
+  slow:`<path d="M18,8 H46 M18,56 H46 M21,8 C21,24 43,24 43,32 C43,40 21,40 21,56 M43,8 C43,24 21,24 21,32 C21,40 43,40 43,56" fill="none" ${S}/><path d="M26,50 Q32,43 38,50 Z" fill="#ef9a26"/><circle cx="32" cy="35" r="1.8" fill="#ef9a26"/>`,
+  mouse:`<rect x="18" y="16" width="28" height="42" rx="14" fill="#fff" ${S}/><path d="M32,16 V30 M18,30 H46" ${S}/><path d="M32,16 C32,8 40,10 44,4" fill="none" ${S}/><circle cx="50" cy="40" r="2.4" fill="#4a3628"/><circle cx="54" cy="47" r="2" fill="#4a3628"/>`,
+  power:`<rect x="8" y="12" width="48" height="32" rx="5" fill="#fbe3c6" ${S}/><path d="M4,48 H60 L56,54 H8 Z" fill="#fff" ${S}/><path d="M25,21 a10,10 0 1 0 14,0 M32,17 V28" fill="none" ${S}/>`,
+  folder:`<path d="M6,18 a4,4 0 0 1 4,-4 H24 L29,20 H54 a4,4 0 0 1 4,4 V48 a4,4 0 0 1 -4,4 H10 a4,4 0 0 1 -4,-4 Z" fill="#ef9a26" ${S}/><circle cx="35" cy="36" r="8" fill="#fff" ${S}/><path d="M41,42 L48,49" ${S}/>`,
+  phish:`<rect x="6" y="18" width="40" height="30" rx="4" fill="#fff" ${S}/><path d="M6,22 L26,36 L46,22" fill="none" ${S}/><path d="M52,6 V34 a7,7 0 0 1 -14,0 L42,30" fill="none" stroke="#7d6c84" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+  coffee:`<path d="M10,26 H42 V44 a10,10 0 0 1 -10,10 H20 a10,10 0 0 1 -10,-10 Z" fill="#c4683b" ${S}/><path d="M42,30 h5 a6,6 0 0 1 0,12 h-5" fill="none" ${S}/><path d="M20,8 q-4,5 0,10 M30,8 q-4,5 0,10" fill="none" ${S}/><path d="M50,52 q3,5 0,8 q-3,-3 0,-8" fill="#c4683b"/>`
+};
+const icon = k => `<svg viewBox="0 0 64 64">${ICONS[k]}</svg>`;
+const CHECK = c=>`<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="${c}"/><path d="M9,16.5 L14,21.5 L23,11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CROSS = c=>`<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="${c}"/><path d="M11,11 L21,21 M21,11 L11,21" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`;
+const TROPHY = `<svg viewBox="0 0 64 64"><path d="M18,8 H46 V22 a14,14 0 0 1 -28,0 Z" fill="#ffc94d" stroke="#d9a12c" stroke-width="3" stroke-linejoin="round"/><path d="M18,12 H10 a8,8 0 0 0 8,14 M46,12 H54 a8,8 0 0 1 -8,14" fill="none" stroke="#d9a12c" stroke-width="3"/><path d="M28,36 H36 V46 H28 Z" fill="#ffc94d" stroke="#d9a12c" stroke-width="3"/><rect x="20" y="46" width="24" height="8" rx="2" fill="#c4683b" stroke="#9c4f2a" stroke-width="3"/></svg>`;
+
+// ---- helpers ----
+const $ = s => document.querySelector(s);
+const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function restart(el,c){ el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
+
+// ---- state ----
+const G = { deck:[], r:0, phase:"guess", played:[], timers:[] };
+function clearTimers(){ G.timers.forEach(clearTimeout); G.timers = []; }
+
+function buildRound(t, mode, myth){
+  const answer = pick(mode==="fake" ? t.fake : t.real);
+  const others = shuffle((mode==="fake" ? t.real : t.fake).slice()).slice(0,3);
+  const opts = shuffle([
+    {text:answer, real: mode!=="fake"},
+    ...others.map(x=>({text:x, real: mode==="fake"}))
+  ]);
+  const ans = opts.findIndex(o => o.text===answer);
+  return { icon:t.icon, p:t.p, tip:t.tip, mode, myth:!!myth, opts, ans, id: 1000+Math.floor(Math.random()*9000) };
+}
+function deal(){
+  const tickets = shuffle(BANK.map(t=>({t,myth:false})).concat(MYTHS.map(t=>({t,myth:true}))));
+  let flip = Math.random()<.5;   // regular tickets alternate real / fake; myth tickets are always "find the myth"
+  G.deck = tickets.map(x=>{
+    if (x.myth) return buildRound(x.t, "fake", true);
+    flip = !flip;
+    return buildRound(x.t, flip ? "fake" : "real", false);
+  });
+  G.r = 0; G.played = [];
+}
+
+$("#hero").innerHTML = `<svg viewBox="0 0 64 64">${ICONS.bsod}</svg>`;
+
+// ---- rounds ----
+function showRound(){
+  clearTimers();
+  const R = G.deck[G.r];
+  G.phase = "guess";
+  $("#tn").textContent = G.r+1;
+  $("#ticon").innerHTML = icon(R.icon);
+  $("#tid").textContent = (R.myth ? "HOT TAKE #" : "TICKET #") + R.id;
+  $("#tprob").textContent = R.myth ? R.p : "“" + R.p + "”";
+  const m = $("#mode");
+  m.className = "mode " + R.mode;
+  m.innerHTML = R.myth
+    ? `${CROSS("#d9534f")}<span>🔥 Find the one <u>MYTH</u></span>`
+    : R.mode==="fake"
+    ? `${CROSS("#d9534f")}<span>Find the one <u>FAKE</u> fix</span>`
+    : `${CHECK("#3f9e6e")}<span>Find the one <u>REAL</u> fix</span>`;
+  const f = $("#fixes"); f.innerHTML = ""; f.classList.remove("revealed");
+  R.opts.forEach((o,i)=>{
+    const b = document.createElement("button");
+    b.className = "fix"; b.type = "button"; b.dataset.i = i;
+    b.innerHTML = `<span class="L">${"ABCD"[i]}</span><span class="txt">${esc(o.text)}<span class="verdict"></span></span>`;
+    b.onclick = ()=>tryFix(i);
+    f.appendChild(b);
+  });
+  $("#tip").hidden = true; $("#tip").innerHTML = "";
+  $("#msg").textContent = "Everyone: call out a letter!";
+  $("#revealBtn").hidden = false; $("#nextBtn").hidden = true;
+  $("#nextBtn").textContent = G.r===G.deck.length-1 ? "See the recap" : "Next ticket";
+  window.scrollTo({top:0});
+}
+
+function setVerdict(el, real){
+  const myth = G.deck[G.r].myth;
+  el.classList.add(real ? "isreal" : "isfake");
+  el.querySelector(".verdict").textContent = myth
+    ? (real ? "✓ True" : "✗ Myth — not true")
+    : (real ? "✓ Real fix — this works" : "✗ Fake fix — won't work");
+}
+
+// the host can tap any fix people shouted to show what it really is
+function tryFix(i){
+  if (G.phase!=="guess") return;
+  const R = G.deck[G.r];
+  const el = document.querySelector(`.fix[data-i="${i}"]`);
+  if (el.classList.contains("tried")) return;
+  if (i === R.ans){ reveal(); return; }
+  el.classList.add("tried"); setVerdict(el, R.opts[i].real);
+  restart(el,"shake");
+  $("#msg").textContent = R.myth ? "Nope, that one's actually true. Try another!"
+    : R.mode==="fake" ? "Nope, that one actually works. Try another!" : "Nope, that one won't help. Try another!";
+}
+
+// the wrong ones flip over one at a time, then the answer lands
+function reveal(){
+  if (G.phase!=="guess") return;
+  const R = G.deck[G.r];
+  G.phase = "reveal";
+  $("#revealBtn").hidden = true;
+  $("#msg").textContent = "And the answer is…";
+  const els = [...document.querySelectorAll(".fix")];
+  const rest = els.map((_,i)=>i).filter(i => i!==R.ans && !els[i].classList.contains("tried"));
+  rest.forEach((i,k)=>{
+    G.timers.push(setTimeout(()=>{ setVerdict(els[i], R.opts[i].real); restart(els[i],"shown"); }, 450*(k+1)));
+  });
+  G.timers.push(setTimeout(()=>{
+    const w = els[R.ans];
+    setVerdict(w, R.opts[R.ans].real);
+    w.classList.add("win"); $("#fixes").classList.add("revealed");
+    confetti(w);
+    $("#msg").textContent = `It's ${"ABCD"[R.ans]}!`;
+    $("#tip").innerHTML = `<div class="tipcard"><span class="bulb">💡</span><div><small>${R.myth ? "MYTH BUSTED" : "HELP DESK SAYS"}</small><div class="t">${esc(R.tip)}</div></div></div>`;
+    $("#tip").hidden = false;
+    G.played.push(R);
+    G.phase = "done";
+    $("#nextBtn").hidden = false;
+    $("#tip").scrollIntoView({block:"nearest", behavior:"smooth"});
+  }, 450*(rest.length+1)+250));
+}
+
+function confetti(el){
+  const r = el.getBoundingClientRect();
+  for (let k=0;k<18;k++){
+    const d = document.createElement("div");
+    d.className = "bit";
+    d.style.left = (r.left + r.width/2) + "px"; d.style.top = (r.top + r.height/2) + "px";
+    d.style.background = pick(["#ffc94d","#e15a70","#3f8fd6","#43ab72","#9a68d8"]);
+    d.style.setProperty("--dx", (Math.random()*240-120)+"px");
+    d.style.setProperty("--dy", (Math.random()*-160-20)+"px");
+    d.style.setProperty("--r", (Math.random()*540-270)+"deg");
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(), 1100);
+  }
+}
+
+$("#revealBtn").onclick = reveal;
+$("#nextBtn").onclick = ()=>{ if (G.r < G.deck.length-1){ G.r++; showRound(); } else endGame(); };
+$("#endBtn").onclick = endGame;
+
+// ---- end ----
+function endGame(){
+  clearTimers();
+  document.querySelectorAll(".bit").forEach(d=>d.remove());
+  $("#game").hidden = true; $("#end").hidden = false;
+  $("#trophy").innerHTML = TROPHY;
+  const n = G.played.length;
+  $("#endTitle").textContent = n ? "Ticket queue cleared!" : "Quiet shift!";
+  $("#endLine").textContent = n
+    ? `${n} ticket${n===1?"":"s"} closed. Promoted to Senior Fake-Fix Detector, everyone. Have you tried turning it off and on again?`
+    : "No tickets this time. Ready when you are.";
+  $("#recapHead").hidden = !n;
+  $("#recap").innerHTML = G.played.map(R=>`<li><span class="ri">${icon(R.icon)}</span><div><b>${esc(R.p)}</b><span>${esc(R.tip)}</span></div></li>`).join("");
+  window.scrollTo({top:0});
+}
+
+function startGame(){
+  deal();
+  $("#start").hidden = true; $("#end").hidden = true; $("#game").hidden = false;
+  showRound();
+}
+$("#startBtn").onclick = startGame;
+$("#againBtn").onclick = startGame;
+})();
+</script>
+</body>
+</html>
