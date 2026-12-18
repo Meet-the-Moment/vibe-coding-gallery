@@ -23,6 +23,7 @@ const COLOURS = {
   'starfleet-sorter': { a: '#e0a83a', edge: '#14213d', lamp: '#ffd166' },
   'help-desk-legends': { a: '#f07a3a', edge: '#2f4858', lamp: '#8ee07a' },
   'real-fix-or-fake-fix': { a: '#e8685c', edge: '#3b2418', lamp: '#7ed08f' },
+  'true-north-trivia': { a: '#3fbf8f', edge: '#0f2a3d', lamp: '#ffd166' },
 };
 
 const star = (x, y, r, fill) => {
